@@ -22,16 +22,37 @@ Izaberi jedan od dva puta:
 * **B)** Testing netinst (nedeljni build):
   <https://cdimage.debian.org/cdimage/weekly-builds/amd64/iso-cd/debian-testing-amd64-netinst.iso>
 
-### 2. Instalacija Debiana
+### 2. Virtuelna mašina (VirtualBox)
 
-1. Pomoću Rufusa, Etchera ili Ventoya napraviti butabilni USB.
-1. Instalirati na odabranu particiju metodom INSTALL ili GRAPHICAL INSTALL.
+Na pravom računaru preskoči ovaj korak i za instalaciju napravi butabilni USB
+(Rufus, Etcher ili Ventoy).
+
+Pri pravljenju nove mašine (New), pre prvog pokretanja:
+
+| Podešavanje | Vrednost |
+|---|---|
+| ISO Image | Debian netinst iz koraka 1; **Skip Unattended Installation** uključeno |
+| Base Memory | najmanje **2048 MB** (4096 MB ako možeš) |
+| Processors | najmanje **2** |
+| Hard Disk | najmanje **25 GB** |
+| Settings → Display → Graphics Controller | **VMSVGA** |
+| Settings → Display → Video Memory | **128 MB** |
+| Settings → Display → Enable 3D Acceleration | **isključeno** (sa njim kursor kasni nekoliko sekundi) |
+
+### 3. Instalacija Debiana
+
+1. Instalirati na odabranu particiju (ili virtuelni disk) metodom INSTALL ili GRAPHICAL INSTALL.
 1. Izostaviti _ROOT_ lozinku, tako da _USER_ automatski dobije _SUDO_ ovlašćenja.
 1. Na pitanje koje grafičko okruženje da se instalira (_Tasksel_) ne izabrati nijedno.
    Ostaviti štiklirano samo _SSH server_ i _standard system utilities_.
 1. Posle restarta butuje se u konzolu (_TTY_), gde se unose korisničko ime i lozinka.
 
-### 3. Forky-Box
+### 4. Forky-Box
+
+**U VirtualBox-u**, pre pokretanja skripte, u meniju prozora mašine izaberi
+**Devices → Insert Guest Additions CD image**. Skripta prepozna VirtualBox i sama instalira
+Guest Additions (bolji miš, rezolucija koja prati veličinu prozora, zajednički clipboard,
+deljene fascikle). Ako zaboraviš, skripta te podseti i sačeka da ubaciš CD.
 
 ```bash
 sudo apt update && sudo apt install git
@@ -44,7 +65,7 @@ sudo reboot
 Nije potreban `chmod 777`. Skripta se pokreće iz fascikle u koju je klonirana, ma gde ona bila.
 
 Na početku skripta postavi nekoliko pitanja (kancelarijski paket, prelazak sa Trixie na Forky,
-dodatne teme, mobilni modem), pa dalje radi sama. Tokom instalacije Microsoft fontova pojaviće se licenca:
+dodatne teme, mobilni modem, u VirtualBox-u i Guest Additions CD), pa dalje radi sama. Tokom instalacije Microsoft fontova pojaviće se licenca:
 strelicama izaberi `<Ok>` i `<Yes>`. Zapisnik instalacije je u `/var/log/forky-box-install.log`.
 
 Posle restarta pojavljuje se LightDM. Prijavi se i dobijaš Openbox sesiju.
@@ -161,6 +182,7 @@ pokreni `systemctl --user restart mpd`. U ncmpcpp-u taster `u` osvežava bazu, a
 |---|---|
 | `sudo ./scripts/install_wps_office.sh` | WPS Office iz preuzetog `.deb` fajla + fontovi |
 | `sudo ./scripts/install_doublecmd.sh` | Double Commander iz upstream repoa (`--remove` za uklanjanje) |
+| `sudo ./scripts/install_vbox_guest_additions.sh` | VirtualBox Guest Additions sa ubačenog CD-a |
 | `sudo ./scripts/install_nvidia_driver.sh` | NVIDIA drajver (preko nvidia-detect) |
 | `sudo ./scripts/install_flatpak.sh` | Flatpak + Flathub |
 | `sudo ./scripts/install_vim.sh` | Vim sa dodacima (NERDTree, fzf, coc.nvim, teme) |
@@ -171,18 +193,17 @@ Saveti (swap fajl, sudo bez lozinke, senzori, Wi-Fi, testing) su u [docs/SAVETI.
 
 ---
 
-## Instalacija u VirtualBox-u
+## Napomene za VirtualBox
 
-* Posle koraka 2, pre `forky-box.sh`, instaliraj Guest Additions:
-  ```bash
-  sudo apt install build-essential dkms linux-headers-amd64
-  # Devices → Insert Guest Additions CD image, pa:
-  sudo mount /dev/cdrom /mnt && sudo sh /mnt/VBoxLinuxAdditions.run
-  ```
-* Za deljene fascikle: `sudo adduser $USER vboxsf`
+* Podešavanja mašine i Guest Additions su u koracima 2 i 4 instalacije.
+* Guest Additions naknadno (ako su preskočene): Devices → Insert Guest Additions CD image, pa
+  `sudo ./scripts/install_vbox_guest_additions.sh` i `sudo reboot`.
+* Deljene fascikle (Settings → Shared Folders) vidiš u `/media/sf_IME`; skripta te već dodaje
+  u grupu `vboxsf`.
 * U virtuelnoj mašini kompozitor (picom) se ne pokreće sam, jer u VirtualBox-u pravi probleme
-  (providni prozori, kursor koji kasni). Preporuka: Display → Graphics Controller **VMSVGA**,
-  Video Memory **128 MB**, **3D Acceleration isključeno**, System → Processor bar **2 procesora**.
+  (providni prozori, kursor koji kasni). Ručno: Settings → Compositor on.
+* Bez 3D ubrzanja pomeranje prozora malo kasni. To je osobina VirtualBox-a, ne Forky-Box-a;
+  na pravom računaru tog kašnjenja nema.
 
 ---
 

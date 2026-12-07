@@ -326,3 +326,32 @@ user_xdg_dir() {
     fi
     printf '%s\n' "${dir}"
 }
+
+# ---------------------------------------------------------------------------
+# VirtualBox Guest Additions
+# ---------------------------------------------------------------------------
+vbox_ga_installed() {
+    [[ -x /usr/sbin/VBoxService ]] || compgen -G '/opt/VBoxGuestAdditions-*' >/dev/null
+}
+
+# Traži VBoxLinuxAdditions.run na ubačenom Guest Additions CD-u. Ako CD nije
+# montiran, montira ga (samo za čitanje) u zadati prazan direktorijum.
+# Ispisuje putanju do .run fajla; vraća 1 ako CD nije ubačen.
+vbox_ga_find_cd() {
+    local mnt="$1" f dev
+    for f in /media/cdrom*/VBoxLinuxAdditions.run /media/*/VBox_GAs_*/VBoxLinuxAdditions.run \
+             /mnt/VBoxLinuxAdditions.run; do
+        [[ -f ${f} ]] && { printf '%s\n' "${f}"; return 0; }
+    done
+    for dev in /dev/sr0 /dev/sr1 /dev/cdrom; do
+        [[ -b ${dev} ]] || continue
+        if mount -o ro "${dev}" "${mnt}" 2>/dev/null; then
+            if [[ -f ${mnt}/VBoxLinuxAdditions.run ]]; then
+                printf '%s\n' "${mnt}/VBoxLinuxAdditions.run"
+                return 0
+            fi
+            umount "${mnt}" 2>/dev/null || true
+        fi
+    done
+    return 1
+}

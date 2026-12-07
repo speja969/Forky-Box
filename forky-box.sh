@@ -31,6 +31,7 @@ OPT_DOUBLECMD="ask"
 OPT_UPGRADE="ask"
 OPT_EXTRA_THEMES="ask"
 OPT_MODEM="ask"
+OPT_VBOX_GA="no"
 LOG_FILE="/var/log/forky-box-install.log"
 
 usage() { sed -n '3,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0; }
@@ -139,6 +140,8 @@ ask_questions() {
         fi
     fi
 
+    ask_vbox_guest_additions
+
     if [[ ${OPT_MODEM} == ask ]]; then
         if ask_yes_no "Koristiš li 3G/4G/5G modem (mobilni internet preko USB modema ili SIM kartice)?" n; then
             OPT_MODEM=yes
@@ -146,6 +149,45 @@ ask_questions() {
             OPT_MODEM=no
         fi
     fi
+}
+
+# VirtualBox: Guest Additions se instaliraju sa CD-a koji se ubacuje u VirtualBox-u.
+# Pitanje je na početku, da bi instalacija posle tekla bez prekida.
+ask_vbox_guest_additions() {
+    [[ $(systemd-detect-virt --vm 2>/dev/null || true) == oracle ]] || return 0
+    if vbox_ga_installed; then
+        msg "VirtualBox: Guest Additions su već instalirane."
+        return 0
+    fi
+    msg "Ovo je VirtualBox. Guest Additions (bolji miš, rezolucija, clipboard) instaliraju se sa CD-a."
+    local mnt run reply
+    mnt="$(mktemp -d)"
+    while true; do
+        if run="$(vbox_ga_find_cd "${mnt}")"; then
+            umount "${mnt}" 2>/dev/null || true
+            msg "Guest Additions CD je pronađen (${run##*/}); instaliraće se posle paketa."
+            OPT_VBOX_GA=yes
+            break
+        fi
+        if [[ ${ASSUME_YES} == 1 || ! -t 0 ]]; then
+            note "Guest Additions CD nije ubačen. Kasnije: Devices → Insert Guest Additions CD image, pa sudo ./scripts/install_vbox_guest_additions.sh"
+            break
+        fi
+        echo "U prozoru virtuelne mašine izaberi: Devices → Insert Guest Additions CD image"
+        read -r -p "Pa pritisni Enter (ili upiši n da preskočiš Guest Additions): " reply || reply=n
+        if [[ ${reply,,} == n* ]]; then
+            note "Guest Additions preskočene. Kasnije: sudo ./scripts/install_vbox_guest_additions.sh"
+            break
+        fi
+    done
+    rmdir "${mnt}" 2>/dev/null || true
+}
+
+install_vbox_guest_additions() {
+    [[ ${OPT_VBOX_GA} == yes ]] || return 0
+    step "VirtualBox Guest Additions"
+    FORKY_USER="${TARGET_USER}" bash "${FB_DIR}/scripts/install_vbox_guest_additions.sh" \
+        || note "Guest Additions nisu instalirane. Pokušaj ručno: sudo ./scripts/install_vbox_guest_additions.sh"
 }
 
 # =============================================================================
@@ -659,6 +701,7 @@ main() {
     install_packages
     install_doublecmd
     install_office
+    install_vbox_guest_additions
     install_system_files
     configure_system_defaults
     configure_terminal_alternative
