@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# screeny — snimak ekrana pomoću scrot-a (Forky-Box)
+#
+#   screeny        ceo ekran
+#   screeny -f     samo aktivni prozor (sa okvirom)
+#   screeny -s     označeni deo ekrana (prevuci mišem)
+#
+# Slika se čuva u fascikli za slike (xdg-user-dir PICTURES, npr. ~/Slike)
+# i odmah otvara u pregledaču slika. Original: Addy (addy-dclxvi).
+
+set -u
+
+dir="$(xdg-user-dir PICTURES 2>/dev/null)"
+[[ -z ${dir} || ${dir} == "${HOME}" ]] && dir="${HOME}/Pictures"
+mkdir -p -- "${dir}/Screenshots"
+file="${dir}/Screenshots/Cheese_%Y-%m-%d_%H-%M-%S.png"
+
+viewer=""
+for v in nsxiv sxiv xdg-open; do
+    if command -v "$v" >/dev/null 2>&1; then viewer="$v"; break; fi
+done
+
+case "${1:-}" in
+    -f) mode=(--focused --border) ;;
+    -s) mode=(--select --freeze) ;;
+    "") mode=() ;;
+    *)  echo "Upotreba: screeny [-f|-s]" >&2; exit 2 ;;
+esac
+
+if [[ -n ${viewer} ]]; then
+    exec scrot "${mode[@]}" --exec "${viewer} \"\$f\"" "${file}"
+else
+    exec scrot "${mode[@]}" "${file}"
+fi

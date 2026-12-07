@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Forky-Box: Openbox meni (desni klik na radnu površinu ili Win + Space) -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+
+	<!-- Sve instalirane aplikacije, sa ikonicama (forky-appmenu čita .desktop fajlove) -->
+	<menu id="apps-menu" label="Applications" execute="forky-appmenu"/>
+
+	<menu id="settings-menu" label="Settings">
+		<item label="ObConf (Openbox)"><action name="Execute"><command>obconf</command></action></item>
+		<item label="Appearance (GTK theme, icons, fonts)"><action name="Execute"><command>lxappearance</command></action></item>
+		<item label="Wallpaper (Azote)"><action name="Execute"><command>azote</command></action></item>
+		<item label="Panel (tint2conf)"><action name="Execute"><command>tint2conf</command></action></item>
+		<item label="Displays (ARandR)"><action name="Execute"><command>arandr</command></action></item>
+		<item label="Sound (PulseAudio Volume Control)"><action name="Execute"><command>pavucontrol</command></action></item>
+		<item label="Screensaver"><action name="Execute"><command>xscreensaver-settings</command></action></item>
+		<item label="Login screen (LightDM)"><action name="Execute"><command>lightdm-gtk-greeter-settings-pkexec</command></action></item>
+		<item label="Alternatives"><action name="Execute"><command>galternatives</command></action></item>
+		<separator/>
+		<item label="Edit menu.xml"><action name="Execute"><command>geany ~/.config/openbox/menu.xml</command></action></item>
+		<item label="Edit rc.xml (shortcuts)"><action name="Execute"><command>geany ~/.config/openbox/rc.xml</command></action></item>
+		<item label="Edit autostart"><action name="Execute"><command>geany ~/.config/openbox/autostart</command></action></item>
+		<separator/>
+		<item label="Restart panel"><action name="Execute"><command>sh -c "pkill -x tint2; tint2"</command></action></item>
+		<item label="Restart compositor"><action name="Execute"><command>forky-compositor</command></action></item>
+		<item label="Compositor off"><action name="Execute"><command>forky-compositor --stop</command></action></item>
+		<item label="Restart conky"><action name="Execute"><command>conky-session restart</command></action></item>
+		<item label="Reconfigure Openbox"><action name="Reconfigure"/></item>
+	</menu>
+
+	<menu id="exit-menu" label="Exit">
+		<item label="Lock screen"><action name="Execute"><command>xscreensaver-command -lock</command></action></item>
+		<item label="Log out"><action name="Exit"><prompt>yes</prompt></action></item>
+		<item label="Suspend"><action name="Execute"><command>sh -c "xscreensaver-command -lock; sleep 1; systemctl suspend"</command></action></item>
+		<item label="Reboot"><action name="Execute"><prompt>Reboot the computer?</prompt><command>systemctl reboot</command></action></item>
+		<item label="Shut down"><action name="Execute"><prompt>Shut down the computer?</prompt><command>systemctl poweroff</command></action></item>
+	</menu>
+
+	<menu id="root-menu" label="Forky-Box">
+		<item label="Terminal emulator"><action name="Execute"><command>x-terminal-emulator</command></action></item>
+		<item label="Terminator"><action name="Execute"><command>terminator</command></action></item>
+		<item label="Web browser"><action name="Execute"><command>x-www-browser</command></action></item>
+		<item label="Synaptic"><action name="Execute"><command>synaptic-pkexec</command></action></item>
+		<item label="htop"><action name="Execute"><command>x-terminal-emulator -T 'htop task manager' -e htop</command></action></item>
+		<separator/>
+		<item label="PCManFM-Qt"><action name="Execute"><command>pcmanfm-qt</command></action></item>
+		<item label="Double Commander"><action name="Execute"><command>doublecmd</command></action></item>
+		<item label="Ranger"><action name="Execute"><command>x-terminal-emulator -T 'ranger file manager' -e ranger</command></action></item>
+		<separator/>
+		<item label="Geany"><action name="Execute"><command>geany</command></action></item>
+		<item label="Mousepad"><action name="Execute"><command>mousepad</command></action></item>
+		<separator/>
+		<!-- @OFFICE_MENU@ -->
+		<menu id="apps-menu"/>
+		<separator/>
+		<item label="MPV Player"><action name="Execute"><command>mpv --player-operation-mode=pseudo-gui</command></action></item>
+		<item label="ncmpcpp"><action name="Execute"><command>x-terminal-emulator -T ncmpcpp -e ncmpcpp</command></action></item>
+		<item label="VLC"><action name="Execute"><command>vlc</command></action></item>
+		<separator/>
+		<item label="Disks"><action name="Execute"><command>gnome-disks</command></action></item>
+		<menu id="settings-menu"/>
+		<separator/>
+		<menu id="exit-menu"/>
+	</menu>
+
+</openbox_menu>

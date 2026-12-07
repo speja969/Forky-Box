@@ -1,0 +1,139 @@
+# Forky-Box: spisak paketa
+#
+# Svaki red je jedan paket. Ako je dato više imena odvojenih sa |, instalira se
+# PRVO koje postoji u Debian izvorima. Tako skripta radi i kad se Forky
+# (testing) promeni: npr. "nsxiv|sxiv" uzima nsxiv, a ako ga nema, sxiv.
+#
+# Paketi koji ne postoje se preskaču i prikazuju na kraju instalacije.
+# Slobodno dodaj ili obriši redove. Komentar počinje sa #.
+
+[osnova]
+xorg
+x11-utils
+x11-xserver-utils
+dbus-x11
+openbox
+obconf
+python3-xdg                         # XDG autostart u Openbox-u (nm-applet, pasystray...)
+lightdm
+lightdm-gtk-greeter
+lightdm-gtk-greeter-settings
+firmware-linux
+firmware-linux-nonfree
+firmware-misc-nonfree
+mate-polkit|lxpolkit|xfce-polkit    # zamena za policykit-1-gnome (izbačen iz Debiana)
+pkexec
+network-manager
+network-manager-applet|network-manager-gnome
+xdg-user-dirs
+xdg-utils
+gvfs-backends
+udiskie
+numlockx
+xsel
+xclip
+xdotool
+wmctrl
+xsettingsd
+
+[zvuk]
+pipewire-audio                      # zamena za pulseaudio
+wireplumber
+pipewire-pulse
+pavucontrol
+pasystray|pnmixer                   # ikonica za jačinu zvuka u panelu
+mpd
+mpc
+ncmpcpp
+
+[izgled]
+tint2
+picom|compton                       # compton je zamenjen picom-om
+feh
+azote|nitrogen                      # nitrogen je izbačen iz Debiana
+lxappearance
+arc-theme
+papirus-icon-theme
+numix-icon-theme
+gnome-themes-extra
+qt6-gtk-platformtheme               # Qt programi (pcmanfm-qt, qbittorrent) prate GTK temu
+qt5-gtk-platformtheme
+conky-std|conky-all
+xscreensaver
+dunst                               # obaveštenja (notify-send)
+libnotify-bin
+fonts-ubuntu
+fonts-ubuntu-console
+fonts-jetbrains-mono
+fonts-dejavu
+fonts-liberation
+fonts-noto-color-emoji
+
+[aplikacije]
+rxvt-unicode
+terminator
+ranger
+mousepad
+geany
+firefox-esr
+vlc
+mpv
+yt-dlp                              # zamena za youtube-dl
+nsxiv|sxiv
+mirage|ristretto
+scrot
+simplescreenrecorder
+xarchiver
+7zip|p7zip-full
+unzip
+xfburn
+gnome-disk-utility
+arandr
+gsimplecal                          # kalendar na klik na sat u panelu
+galternatives
+synaptic
+gdebi
+bleachbit
+timeshift
+hardinfo2|hardinfo
+suckless-tools                      # dmenu
+gmrun
+micro
+htop
+
+[sistem]
+apt-file
+apt-rdepends
+dctrl-tools
+plocate|mlocate
+sysstat
+acpi
+lm-sensors                          # temperature (hddtemp je izbačen iz Debiana)
+mesa-utils
+libglu1-mesa
+curl
+wget
+git
+python3-pip
+pipx
+net-tools
+nmap
+bind9-dnsutils|dnsutils
+bash-completion
+
+# Instalira se bez "Recommends" paketa (kao u Bullseye_Box), da ne povuku pola LXQt-a.
+[bez_preporuka]
+pcmanfm-qt
+qbittorrent
+
+# Microsoft fontovi (contrib). Instalacija prikazuje licencu koju treba prihvatiti.
+[ms_fontovi]
+ttf-mscorefonts-installer
+
+[libreoffice]
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-gtk3
+libreoffice-l10n-sr
+hunspell-sr

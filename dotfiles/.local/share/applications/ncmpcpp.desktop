@@ -1,0 +1,11 @@
+[Desktop Entry]
+# Forky-Box: pokreće ncmpcpp u x-terminal-emulator-u (tint2 ne podržava Terminal=true)
+Type=Application
+Name=ncmpcpp
+GenericName=Music player client
+Comment=Ncurses-based client for the Music Player Daemon (MPD)
+Exec=x-terminal-emulator -T ncmpcpp -e ncmpcpp
+Icon=ncmpcpp
+Terminal=false
+Categories=AudioVideo;Audio;Player;ConsoleOnly;
+Keywords=Player;Audio;MPD;Music;

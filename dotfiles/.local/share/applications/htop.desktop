@@ -1,0 +1,11 @@
+[Desktop Entry]
+# Forky-Box: pokreće htop u x-terminal-emulator-u
+Type=Application
+Name=htop
+GenericName=Process Viewer
+Comment=Show System Processes
+Exec=x-terminal-emulator -T "htop task manager" -e htop
+Icon=htop
+Terminal=false
+Categories=ConsoleOnly;System;Monitor;
+Keywords=system;process;task;

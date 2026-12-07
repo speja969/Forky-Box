@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""forky-appmenu — Openbox "pipe menu" sa instaliranim aplikacijama (Forky-Box).
+
+Čita .desktop fajlove iz XDG direktorijuma (uključujući ~/.local/share/applications
+i Flatpak), grupiše ih po kategorijama i prikazuje sa ikonicama iz trenutne
+GTK teme ikonica. Zamenjuje obmenu-generator (koji nije u Debianu) i obamenu.
+
+Upotreba u ~/.config/openbox/menu.xml:
+    <menu id="apps-menu" label="Applications" execute="forky-appmenu"/>
+
+Rezultat se kešira u ~/.cache/forky-appmenu/ i osvežava se sam kad se
+promeni neki .desktop fajl ili tema ikonica.
+"""
+
+import hashlib
+import os
+import shlex
+import sys
+from xml.sax.saxutils import escape, quoteattr
+
+VERSION = "1"
+TERMINAL = "x-terminal-emulator -e"
+
+# (naziv u meniju, ikonica kategorije, XDG kategorije) — redosled je prioritet
+GROUPS = [
+    ("Office", "applications-office", ["Office"]),
+    ("Development", "applications-development", ["Development"]),
+    ("Graphics", "applications-graphics", ["Graphics"]),
+    ("Internet", "applications-internet", ["Network"]),
+    ("Multimedia", "applications-multimedia", ["AudioVideo", "Audio", "Video"]),
+    ("Games", "applications-games", ["Game"]),
+    ("Education", "applications-science", ["Education", "Science"]),
+    ("System", "applications-system", ["System"]),
+    ("Settings", "preferences-desktop", ["Settings", "DesktopSettings"]),
+    ("Accessories", "applications-utilities", ["Utility"]),
+    ("Other", "applications-other", []),
+]
+
+ICON_SIZES = ["24x24", "24", "22x22", "22", "32x32", "32", "48x48", "48",
+              "16x16", "16", "64x64", "64", "128x128", "scalable"]
+ICON_CONTEXTS = ["apps", "categories", "places", "devices", "actions", "status",
+                 "mimetypes", "panel", "legacy"]
+ICON_EXTS = [".png", ".svg", ".xpm"]
+FIELD_CODES = {"%f", "%F", "%u", "%U", "%d", "%D", "%n", "%N", "%i", "%c", "%k", "%v", "%m"}
+
+
+def xdg_data_dirs():
+    home = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    out = [home]
+    for d in dirs.split(":"):
+        if d and d not in out:
+            out.append(d)
+    return out
+
+
+def locale_keys():
+    """Name[sr_RS@latin], Name[sr_RS], Name[sr@latin], Name[sr] ..."""
+    loc = ""
+    for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        loc = os.environ.get(var, "")
+        if loc:
+            break
+    if not loc or loc in ("C", "POSIX") or loc.startswith("C."):
+        return []
+    modifier = ""
+    if "@" in loc:
+        loc, modifier = loc.split("@", 1)
+    loc = loc.split(".", 1)[0]
+    lang, _, country = loc.partition("_")
+    keys = []
+    if country and modifier:
+        keys.append(f"{lang}_{country}@{modifier}")
+    if country:
+        keys.append(f"{lang}_{country}")
+    if modifier:
+        keys.append(f"{lang}@{modifier}")
+    keys.append(lang)
+    return keys
+
+
+def read_desktop(path):
+    entry = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            section = None
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.startswith("[") and line.endswith("]"):
+                    section = line[1:-1]
+                    continue
+                if section != "Desktop Entry" or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                entry[key.strip()] = value.strip()
+    except OSError:
+        return None
+    return entry
+
+
+def is_true(value):
+    return value.strip().lower() == "true"
+
+
+def in_path(cmd):
+    if os.path.isabs(cmd):
+        return os.access(cmd, os.X_OK)
+    for d in os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin").split(":"):
+        if d and os.access(os.path.join(d, cmd), os.X_OK):
+            return True
+    return False
+
+
+def clean_exec(value):
+    """Uklanja %f/%U... iz Exec linije (Openbox ne prosleđuje fajlove)."""
+    try:
+        parts = shlex.split(value)
+    except ValueError:
+        parts = value.split()
+    cleaned = [p.replace("%%", "%") for p in parts if p not in FIELD_CODES]
+    return " ".join(shlex.quote(p) for p in cleaned)
+
+
+def current_desktops():
+    desk = os.environ.get("XDG_CURRENT_DESKTOP", "")
+    names = {d for d in desk.split(":") if d}
+    names.update({"Openbox", "OPENBOX"})
+    return names
+
+
+def collect_apps():
+    apps = {}
+    desktops = current_desktops()
+    lkeys = locale_keys()
+    for base in xdg_data_dirs():
+        appdir = os.path.join(base, "applications")
+        if not os.path.isdir(appdir):
+            continue
+        for root, _dirs, files in os.walk(appdir):
+            for name in files:
+                if not name.endswith(".desktop"):
+                    continue
+                path = os.path.join(root, name)
+                rel = os.path.relpath(path, appdir)
+                app_id = rel.replace(os.sep, "-")
+                if app_id in apps:  # raniji direktorijum (korisnički) ima prednost
+                    continue
+                entry = read_desktop(path)
+                apps[app_id] = None
+                if not entry or entry.get("Type") != "Application":
+                    continue
+                if is_true(entry.get("NoDisplay", "")) or is_true(entry.get("Hidden", "")):
+                    continue
+                only = {d for d in entry.get("OnlyShowIn", "").split(";") if d}
+                if only and not (only & desktops):
+                    continue
+                notin = {d for d in entry.get("NotShowIn", "").split(";") if d}
+                if notin & desktops:
+                    continue
+                tryexec = entry.get("TryExec", "")
+                if tryexec and not in_path(tryexec):
+                    continue
+                exe = entry.get("Exec", "")
+                if not exe:
+                    continue
+                label = None
+                for k in lkeys:
+                    label = entry.get(f"Name[{k}]")
+                    if label:
+                        break
+                label = label or entry.get("Name") or app_id[:-8]
+                command = clean_exec(exe)
+                if is_true(entry.get("Terminal", "")):
+                    command = f"{TERMINAL} {command}"
+                cats = [c for c in entry.get("Categories", "").split(";") if c]
+                apps[app_id] = {
+                    "label": label,
+                    "command": command,
+                    "icon": entry.get("Icon", ""),
+                    "categories": cats,
+                }
+    return [a for a in apps.values() if a]
+
+
+class IconFinder:
+    def __init__(self):
+        self.bases = []
+        for d in [os.path.expanduser("~/.icons")] + [os.path.join(b, "icons") for b in xdg_data_dirs()]:
+            if os.path.isdir(d) and d not in self.bases:
+                self.bases.append(d)
+        self.themes = self._theme_chain(self._user_theme())
+        self.cache = {}
+
+    @staticmethod
+    def _user_theme():
+        cfg = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+        ini = os.path.join(cfg, "gtk-3.0", "settings.ini")
+        try:
+            with open(ini, encoding="utf-8") as fh:
+                for line in fh:
+                    if line.strip().startswith("gtk-icon-theme-name"):
+                        return line.split("=", 1)[1].strip().strip('"')
+        except OSError:
+            pass
+        return "hicolor"
+
+    def _inherits(self, theme):
+        for base in self.bases:
+            index = os.path.join(base, theme, "index.theme")
+            if os.path.isfile(index):
+                try:
+                    with open(index, encoding="utf-8", errors="replace") as fh:
+                        for line in fh:
+                            if line.startswith("Inherits="):
+                                return [t.strip() for t in line[9:].split(",") if t.strip()]
+                except OSError:
+                    pass
+                return []
+        return []
+
+    def _theme_chain(self, theme):
+        chain, todo = [], [theme]
+        while todo and len(chain) < 8:
+            t = todo.pop(0)
+            if t in chain:
+                continue
+            chain.append(t)
+            todo.extend(self._inherits(t))
+        for t in ("Adwaita", "hicolor"):
+            if t not in chain:
+                chain.append(t)
+        return chain
+
+    def find(self, name):
+        if not name:
+            return ""
+        if name in self.cache:
+            return self.cache[name]
+        result = ""
+        if os.path.isabs(name):
+            result = name if os.path.isfile(name) else ""
+        else:
+            stem = name
+            for ext in ICON_EXTS:
+                if stem.endswith(ext):
+                    stem = stem[: -len(ext)]
+            result = self._lookup(stem)
+        self.cache[name] = result
+        return result
+
+    def _lookup(self, stem):
+        for theme in self.themes:
+            for base in self.bases:
+                tdir = os.path.join(base, theme)
+                if not os.path.isdir(tdir):
+                    continue
+                for size in ICON_SIZES:
+                    sdir = os.path.join(tdir, size)
+                    if not os.path.isdir(sdir):
+                        continue
+                    for ctx in ICON_CONTEXTS:
+                        for ext in ICON_EXTS:
+                            p = os.path.join(sdir, ctx, stem + ext)
+                            if os.path.isfile(p):
+                                return p
+                # Neke teme (npr. Numix) imaju obrnut raspored: apps/48/ime.svg
+                for ctx in ICON_CONTEXTS:
+                    for size in ICON_SIZES:
+                        for ext in ICON_EXTS:
+                            p = os.path.join(tdir, ctx, size, stem + ext)
+                            if os.path.isfile(p):
+                                return p
+        for ext in ICON_EXTS:
+            p = os.path.join("/usr/share/pixmaps", stem + ext)
+            if os.path.isfile(p):
+                return p
+        return ""
+
+
+def group_of(app):
+    cats = set(app["categories"])
+    for label, _icon, keys in GROUPS:
+        if keys and cats.intersection(keys):
+            return label
+    return "Other"
+
+
+def build_menu():
+    icons = IconFinder()
+    grouped = {label: [] for label, _i, _k in GROUPS}
+    for app in collect_apps():
+        grouped[group_of(app)].append(app)
+
+    out = ["<openbox_pipe_menu>"]
+    for label, cat_icon, _keys in GROUPS:
+        items = sorted(grouped[label], key=lambda a: a["label"].casefold())
+        if not items:
+            continue
+        icon = icons.find(cat_icon)
+        icon_attr = f" icon={quoteattr(icon)}" if icon else ""
+        out.append(f'<menu id={quoteattr("forky-apps-" + label)} label={quoteattr(label)}{icon_attr}>')
+        for app in items:
+            icon = icons.find(app["icon"])
+            icon_attr = f" icon={quoteattr(icon)}" if icon else ""
+            out.append(
+                f'<item label={quoteattr(app["label"].replace("_", "__"))}{icon_attr}>'
+                f'<action name="Execute"><command>{escape(app["command"])}</command></action></item>'
+            )
+        out.append("</menu>")
+    out.append("</openbox_pipe_menu>")
+    return "\n".join(out) + "\n"
+
+
+def cache_key():
+    h = hashlib.sha1(VERSION.encode())
+    paths = []
+    for base in xdg_data_dirs():
+        paths.append(os.path.join(base, "applications"))
+    cfg = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    paths.append(os.path.join(cfg, "gtk-3.0", "settings.ini"))
+    for p in paths:
+        try:
+            st = os.stat(p)
+            h.update(f"{p}:{st.st_mtime_ns}".encode())
+        except OSError:
+            h.update(f"{p}:-".encode())
+        if os.path.isdir(p):
+            for root, dirs, _files in os.walk(p):
+                for d in dirs:
+                    try:
+                        h.update(str(os.stat(os.path.join(root, d)).st_mtime_ns).encode())
+                    except OSError:
+                        pass
+    h.update(os.environ.get("LANG", "").encode())
+    return h.hexdigest()
+
+
+def main():
+    use_cache = "--no-cache" not in sys.argv
+    cache_dir = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "forky-appmenu")
+    cache_file = os.path.join(cache_dir, "menu.xml")
+    key_file = os.path.join(cache_dir, "key")
+    key = cache_key() if use_cache else ""
+    if use_cache:
+        try:
+            with open(key_file, encoding="utf-8") as fh:
+                if fh.read().strip() == key:
+                    with open(cache_file, encoding="utf-8") as cf:
+                        sys.stdout.write(cf.read())
+                    return
+        except OSError:
+            pass
+    menu = build_menu()
+    sys.stdout.write(menu)
+    if use_cache:
+        try:
+            os.makedirs(cache_dir, exist_ok=True)
+            with open(cache_file, "w", encoding="utf-8") as fh:
+                fh.write(menu)
+            with open(key_file, "w", encoding="utf-8") as fh:
+                fh.write(key)
+        except OSError:
+            pass
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,78 @@
+# Izmene u odnosu na Bullseye_Box
+
+Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je u [README.md](README.md).
+
+## Bezbednost
+
+| Bullseye_Box | Problem | Forky-Box |
+|---|---|---|
+| `find ~ -type f \| xargs chmod 777` na kraju skripte | Svaki fajl u home-u postaje izvršiv i svako može da ga menja. SSH zbog toga odbija ključeve. | Fajlovi se instaliraju sa `install -m 644/755` i ispravnim vlasnikom. `777` se ne koristi nigde. |
+| `chmod 777` na `/usr/bin/debinfo`, `/usr/share/backgrounds`, `/usr/share/icons/...` | Svaki korisnik (i svaki program) može da podmetne izmenjen sistemski fajl. | Sistemski fajlovi imaju vlasnika root i dozvole 755/644. Skripte idu u `/usr/local/bin`. |
+| README: `sudo chmod --recursive 777 .` | Nepotrebno i opasno. | Nije potrebno. Dozvole su ispravne već u git-u. |
+| obmenu-generator iz OBS repoa za **Debian 10**, sa `[trusted=yes]` i ključem u `trusted.gpg.d` | apt prihvata nepotpisane pakete iz tog repoa, a ključ važi za sve repozitorijume. | Zamenjen sa `forky-appmenu`. Jedini spoljni repo (Double Commander) ima `Signed-By` i pinovanje. |
+| `sudo rm -rf /tmp/*` (addy teme) | Briše privremene fajlove drugih programa i korisnika. | Koristi se sopstveni `mktemp -d`, koji se posle briše. |
+
+## Greške zbog kojih nešto nije radilo
+
+| Gde | Greška | Ispravka |
+|---|---|---|
+| `folder=$(/home/.../.themes)` | Pokušava da *izvrši* direktorijum, pa je `$folder` prazan. DT tema se klonirala u `~/.scripts`, a Openbox tema iz `rc.xml` nije postojala. | Openbox tema **Forky-Dark** je u repozitorijumu. DT tema je opciona i ide u `~/.themes`. |
+| mpd / ncmpcpp | Sistemski mpd je slušao na portu 6600 sa `/etc/mpd.conf`. ncmpcpp je tražio port 6601. Korisnički `~/.mpd/mpd.conf` nije koristio niko. | Sistemski servis se gasi, a uključuje se korisnički (`systemctl --user`). Port je 6600, a fascikla sa muzikom se postavlja automatski. |
+| `.ncmpcpp/config`, prva linija | `% egrep -v '^#' .ncmpcpp/config` je ostatak komande i nije ispravno podešavanje. | Novi config za ncmpcpp 0.9 (`visualizer_data_source` umesto `visualizer_fifo_path`). |
+| Meni „Exit“ i `Win + x` | Pozivaju `obsession-logout`, koji nije instaliran. | `forky-logout` (dmenu) i Exit podmeni (gašenje preko systemd-a, bez sudo). |
+| Meni „Applications“ i „OBmenu“ | Pozivaju `obamenu` i `obmenu` (ne postoje od Debiana 10). | `forky-appmenu`: aplikacije sa ikonicama, po kategorijama, uključujući Flatpak. |
+| `rc.xml` | Zalutalo `5` u `<mousebind …>5`, uključen nepostojeći `debian-menu.xml`. | Očišćeno, XML proveren. |
+| `xdg-mime …` i `chmod … ~/.config` pod `sudo` | Pod `sudo` `~` i xdg-mime rade sa **root-ovim** home-om. Podešavanje nikad nije stiglo do korisnika. | Sve korisničko se radi kao korisnik (`sudo -u`). Korisnik se uzima iz `SUDO_USER`, ne iz `logname`. |
+| Putanja `/home/$(logname)/Bullseye_Box` | Radi samo ako je repo kloniran tačno tu i tim imenom. | Skripta pronalazi sopstvenu fasciklu. |
+| `settings_geany` | `darcula.conf` se snima kao `monokai.conf`, `dark.conf` kao `darcula.conf`… | Preuzima se ceo geany-themes repozitorijum, sa ispravnim imenima. |
+| `install_compton.sh`, `install_debinfo.sh`, `install_ncmpcpp.sh` | Putanje `~/Baster_Pejax/…` i `~/Bullseye_Box/dotfiles/…` ne postoje. | Uklonjeno (sve radi glavna skripta). |
+| `install_JetBrains_Mono.sh` | Fiksna putanja `/home/peja/…` i stara verzija fonta. | Paket `fonts-jetbrains-mono`. |
+| `logout_dmenu.sh` | Greška u kucanju `sudon`, `kill $(pgrep X)`, pm-utils. | `forky-logout` |
+| `install_vim` | `cat a b \| tee b` briše `/etc/vim/vimrc.local` pre čitanja. | Ispravljeno; postojeće linije se čuvaju. |
+| `.Xresources` | `Xterm*` umesto `XTerm*` (XTerm ih je ignorisao), `urf8` umesto `utf8`, `;` umesto `:` u prečici, `font-size` ekstenzija koja nije postojala u `ext/`, `xclip` nije bio instaliran. | Ispravljeno. Koriste se ugrađene urxvt funkcije za clipboard i linkove. |
+| `.desktop` fajlovi menjani sa `sed` u `/usr/share/applications` | Prvo ažuriranje paketa poništi izmene, a `Icon=` se dodaje pri svakom pokretanju. | Kopije u `~/.local/share/applications` (ncmpcpp, ranger, htop). |
+| `echo debinfo >> ~/.bashrc` | Dodaje novu liniju pri svakom pokretanju. | Blok sa markerima koji se zamenjuje. |
+| `debinfo` | `$)tput` greška u kucanju, ispis grešaka u konzoli (TTY), krhko čitanje GPU-a. | Prepisan; radi i u TTY-u i pod X-om. |
+| `mkdir` bez `-p`, dupli `apt update && upgrade`, `upgrade` umesto `full-upgrade` | Greške pri ponovnom pokretanju i nepotpuna nadogradnja na testing-u. | Skripta je idempotentna i koristi `full-upgrade`. |
+| `contrib`/`non-free` zakomentarisani | `ttf-mscorefonts-installer` i `firmware-linux-nonfree` ne mogu da se instaliraju. | Skripta dodaje `contrib non-free non-free-firmware`, u oba formata izvora (`.list` i deb822 `.sources`). Gasi i `cdrom:` stavku koja ruši `apt update`. |
+| Žična mreža u `/etc/network/interfaces` | NetworkManager je prikazuje kao „unmanaged“. | Jednostavne DHCP stavke se prepuštaju NetworkManager-u (sa rezervnom kopijom). Wi-Fi i statičke adrese se ne diraju. |
+| WPS link `…/10161/wps-office_11.1.0.10161…` | Link više ne radi. | Instalacija iz zvaničnog `.deb` fajla (ili LibreOffice). |
+| `picom`/compton autostart | Paket ima XDG autostart, pa bi se pokrenula dva kompozitora. | XDG autostart je isključen; pokreće ga `forky-compositor`. |
+
+## Zamene paketa (ne postoje u Forky-ju ili su zastareli)
+
+| Bullseye | Forky-Box | Razlog |
+|---|---|---|
+| compton, compton-conf | **picom** | compton više ne postoji (zamenjen picom-om). Stari config je imao uklonjene opcije. |
+| pulseaudio | **PipeWire** (pipewire-audio, wireplumber) | Podrazumevani zvučni server u Debianu |
+| pnmixer | **pasystray** | Radi sa PipeWire-om |
+| nitrogen | **Azote** + feh | nitrogen je izbačen iz Debiana |
+| policykit-1-gnome | **mate-polkit** (rezervno: lxpolkit, xfce-polkit) | izbačen iz Debiana |
+| network-manager-gnome | **network-manager-applet** | preimenovan |
+| mlocate | **plocate** | izbačen iz Debiana |
+| hddtemp | **lm-sensors** (+ hardinfo2) | izbačen iz Debiana |
+| hardinfo | **hardinfo2** | naslednik |
+| sxiv | **nsxiv** | naslednik |
+| youtube-dl (+ skripta) | **yt-dlp** (+ `update_yt-dlp.sh` preko pipx-a) | youtube-dl ne radi |
+| dnsutils | **bind9-dnsutils** | preimenovan |
+| xutils | x11-utils, x11-xserver-utils | xutils je prazan prelazni paket |
+| pm-utils | systemd (`systemctl suspend/hibernate`) | zastareo |
+| resolvconf | (uklonjen) | sukobljava se sa NetworkManager-om |
+| doublecmd-common | **doublecmd-qt6** iz upstream repoa | izbačen iz Forky-ja (GTK2); sam `-common` nije imao program |
+| conky | conky-std | `conky` je sada samo izvorni paket |
+| obmenu-generator, obamenu | **forky-appmenu** | nije u Debianu |
+| dt-dark-theme (git) | **Forky-Dark** (u repou) | DT repo je arhiviran; i dalje je dostupan kao opcija |
+
+## Novo
+
+* **forky-appmenu**: Openbox meni sa svim instaliranim aplikacijama, sa ikonicama iz teme,
+  nazivima na srpskom ako ih program ima i keširanjem.
+* **forky-compositor**: picom sa glx-om na pravoj grafičkoj, a sa xrender-om u VirtualBox-u i na
+  softverskom renderovanju.
+* LightDM sa temom, ikonicama i pozadinom; Openbox kao podrazumevana sesija.
+* Qt programi (PCManFM-Qt, qBittorrent, Double Commander) prate GTK temu.
+* Tasteri za zvuk (wpctl) i muziku (mpc), `Win + Space` za meni, `Win + c`, `Win + n`, `Win + r`.
+* udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
+* Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
+  koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.
+* Rezervne kopije svih podešavanja koja se menjaju (`*.forky-bak-DATUM`).

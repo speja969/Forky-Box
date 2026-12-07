@@ -1,0 +1,580 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  Forky-Box — Debian Forky (testing) + Openbox
+#  Naslednik projekta Bullseye_Box.
+#
+#  Pokretanje (kao običan korisnik, iz klonirane fascikle):
+#      sudo ./forky-box.sh
+#
+#  Opcije:
+#      -y, --yes               bez pitanja, prihvata podrazumevane odgovore
+#      --office=IZBOR          wps | libreoffice | none
+#      --no-doublecmd          ne instaliraj Double Commander iz upstream repoa
+#      --upgrade-to-forky      ako je sistem Trixie (13), prebaci ga na Forky
+#      --extra-themes          instaliraj i dodatne teme (DT dark, addy kolekcije)
+#      -h, --help              ova pomoć
+# =============================================================================
+
+set -Euo pipefail
+
+FB_DIR="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${FB_DIR}/lib/common.sh"
+
+PKG_LIST="${FB_DIR}/packages.list"
+DEFAULT_WALLPAPER="/usr/share/backgrounds/forky-box/pixabay/bridge-2936500_1920.jpg"
+LIGHTDM_WALLPAPER="/usr/share/backgrounds/forky-box/debian/lightdm_login.jpg"
+
+OPT_OFFICE=""
+OPT_DOUBLECMD="ask"
+OPT_UPGRADE="ask"
+OPT_EXTRA_THEMES="ask"
+LOG_FILE="/var/log/forky-box-install.log"
+
+usage() { sed -n '3,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0; }
+
+parse_args() {
+    local arg
+    for arg in "$@"; do
+        case "${arg}" in
+            -y|--yes)            ASSUME_YES=1 ;;
+            --office=*)          OPT_OFFICE="${arg#*=}" ;;
+            --no-doublecmd)      OPT_DOUBLECMD="no" ;;
+            --upgrade-to-forky)  OPT_UPGRADE="yes" ;;
+            --extra-themes)      OPT_EXTRA_THEMES="yes" ;;
+            -h|--help)           usage ;;
+            *) die "Nepoznata opcija: ${arg} (pogledaj --help)" ;;
+        esac
+    done
+    case "${OPT_OFFICE}" in
+        ""|wps|libreoffice|none) ;;
+        *) die "--office mora biti wps, libreoffice ili none" ;;
+    esac
+}
+
+start_logging() {
+    # 3 i 4 čuvaju pravi terminal (za dijalog sa licencom MS fontova).
+    exec 3>&1 4>&2
+    exec > >(tee -a "${LOG_FILE}") 2>&1
+    trap 'warn "Komanda nije uspela (linija ${LINENO}): ${BASH_COMMAND}"' ERR
+    msg "Forky-Box instalacija, $(date '+%d.%m.%Y. %H:%M')"
+}
+
+# =============================================================================
+# 1. Provera sistema
+# =============================================================================
+check_system() {
+    step "Provera sistema"
+    [[ -r /etc/os-release ]] || die "Nema /etc/os-release — ovo nije Debian?"
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    [[ ${ID:-} == debian ]] || die "Forky-Box je namenjen Debianu (pronađeno: ${ID:-?})."
+
+    FB_CODENAME="${VERSION_CODENAME:-}"
+    if [[ -z ${FB_CODENAME} ]]; then
+        # Na testing/sid sistemima VERSION_CODENAME ponekad nedostaje.
+        FB_CODENAME="$(awk -F/ '{print $1}' /etc/debian_version)"
+    fi
+    msg "Sistem: ${PRETTY_NAME:-Debian} (${FB_CODENAME}), korisnik: ${TARGET_USER}"
+
+    case "${FB_CODENAME}" in
+        forky|sid) ;;
+        trixie)
+            if [[ ${OPT_UPGRADE} == ask ]]; then
+                warn "Ovo je Debian 13 (Trixie). Forky-Box je pravljen za Forky (testing)."
+                warn "Prelazak na testing se ne može vratiti nazad."
+                if [[ ${ASSUME_YES} != 1 ]] && ask_yes_no "Prebaciti sistem na Forky?" d; then
+                    OPT_UPGRADE=yes
+                else
+                    OPT_UPGRADE=no
+                fi
+            fi
+            [[ ${OPT_UPGRADE} == yes ]] || note "Sistem ostaje na Trixie; neki paketi možda neće biti dostupni."
+            ;;
+        *)
+            die "Podržani su Debian Forky (testing) i Trixie (13). Pronađeno: ${FB_CODENAME}."
+            ;;
+    esac
+
+    FB_ARCH="$(dpkg --print-architecture)"
+    [[ ${FB_ARCH} == amd64 ]] || note "Arhitektura ${FB_ARCH}: WPS Office i Double Commander iz upstream repoa postoje samo za amd64."
+
+    if ! getent hosts deb.debian.org >/dev/null 2>&1; then
+        die "Nema interneta (ne mogu da pronađem deb.debian.org). Poveži se i pokušaj ponovo."
+    fi
+}
+
+# =============================================================================
+# 2. Izbori na početku (da instalacija posle može da teče bez prekida)
+# =============================================================================
+ask_questions() {
+    step "Podešavanja instalacije"
+    local downloads deb_found=""
+    downloads="${TARGET_HOME}/Downloads"
+    compgen -G "${downloads}/wps-office*.deb" >/dev/null && deb_found=1
+    compgen -G "${FB_DIR}/wps-office*.deb" >/dev/null && deb_found=1
+
+    if [[ -z ${OPT_OFFICE} ]]; then
+        local default=libreoffice
+        [[ -n ${deb_found} ]] && default=wps
+        echo "WPS Office nije u Debianu i nema stalan link za preuzimanje."
+        echo "Za WPS: preuzmi .deb sa https://www.wps.com/office/linux/ u ~/Downloads pre pokretanja."
+        [[ -n ${deb_found} ]] && msg "Pronađen WPS .deb paket."
+        OPT_OFFICE="$(ask_choice "Kancelarijski paket:" "${default}" wps libreoffice none)"
+    fi
+    msg "Kancelarijski paket: ${OPT_OFFICE}"
+
+    if [[ ${OPT_DOUBLECMD} == ask ]]; then
+        OPT_DOUBLECMD=yes
+    fi
+
+    if [[ ${OPT_EXTRA_THEMES} == ask ]]; then
+        if ask_yes_no "Instalirati i dodatne teme (DT dark, addy Openbox/GTK kolekcije sa GitHub/GitLab)?" n; then
+            OPT_EXTRA_THEMES=yes
+        else
+            OPT_EXTRA_THEMES=no
+        fi
+    fi
+}
+
+# =============================================================================
+# 3. APT izvori: contrib, non-free, non-free-firmware (+ opciono Trixie -> Forky)
+# =============================================================================
+FB_COMPONENTS="main contrib non-free non-free-firmware"
+
+# Jednolinijski format (/etc/apt/sources.list, *.list)
+fix_oneline_sources() {
+    local file="$1" upgrade="$2" tmp
+    tmp="$(mktemp)"
+    awk -v comps="${FB_COMPONENTS}" -v upgrade="${upgrade}" '
+        function is_debian(uri) {
+            return (uri ~ /debian\.(org|net)/ || uri ~ /\/debian(-security)?\/?$/)
+        }
+        /^[[:space:]]*deb(-src)?[[:space:]]+cdrom:/ {
+            print "# [forky-box] iskljuceno (instalacioni medij): " $0; next
+        }
+        /^[[:space:]]*deb(-src)?[[:space:]]/ {
+            n = split($0, f, /[[:space:]]+/)
+            i = (f[1] == "") ? 2 : 1          # preskoci vodeci razmak
+            type = f[i]; i++
+            opts = ""
+            if (f[i] ~ /^\[/) {
+                while (i <= n) { opts = opts (opts == "" ? "" : " ") f[i]; if (f[i] ~ /\]$/) { i++; break }; i++ }
+            }
+            uri = f[i]; suite = f[i + 1]
+            if (!is_debian(uri)) { print; next }
+            if (upgrade == "yes") {
+                if (suite ~ /-backports$/) { print "# [forky-box] backports ne postoji za testing: " $0; next }
+                sub(/^(trixie|stable)/, "forky", suite)
+            }
+            have = ""; comment = ""
+            line = type (opts == "" ? "" : " " opts) " " uri " " suite
+            for (j = i + 2; j <= n; j++) {
+                if (f[j] ~ /^#/) { for (; j <= n; j++) comment = comment " " f[j]; break }
+                if (f[j] == "") continue
+                have = have " " f[j] " "
+                line = line " " f[j]
+            }
+            m = split(comps, c, " ")
+            for (j = 1; j <= m; j++) if (index(have, " " c[j] " ") == 0) line = line " " c[j]
+            print line comment; next
+        }
+        { print }
+    ' "${file}" > "${tmp}" && cat "${tmp}" > "${file}"
+    rm -f -- "${tmp}"
+}
+
+# deb822 format (*.sources)
+fix_deb822_sources() {
+    local file="$1" upgrade="$2" tmp
+    tmp="$(mktemp)"
+    awk -v comps="${FB_COMPONENTS}" -v upgrade="${upgrade}" '
+        function flush(   k, isdeb, line, have, m, c, j, s, out, ns, parts) {
+            if (cnt == 0) return
+            isdeb = 0
+            for (k = 1; k <= cnt; k++)
+                if (buf[k] ~ /^URIs:/ && (buf[k] ~ /debian\.(org|net)/ || buf[k] ~ /\/debian(-security)?\/?([[:space:]]|$)/)) isdeb = 1
+            for (k = 1; k <= cnt; k++) {
+                line = buf[k]
+                if (isdeb && line ~ /^Components:/) {
+                    have = " " substr(line, 12) " "
+                    m = split(comps, c, " ")
+                    for (j = 1; j <= m; j++) if (index(have, " " c[j] " ") == 0) line = line " " c[j]
+                }
+                if (isdeb && upgrade == "yes" && line ~ /^Suites:/) {
+                    ns = split(substr(line, 8), parts, /[[:space:]]+/)
+                    out = "Suites:"
+                    for (j = 1; j <= ns; j++) {
+                        s = parts[j]
+                        if (s == "") continue
+                        if (s ~ /-backports$/) continue
+                        sub(/^(trixie|stable)/, "forky", s)
+                        out = out " " s
+                    }
+                    line = out
+                }
+                print line
+            }
+            cnt = 0
+        }
+        /^[[:space:]]*$/ { flush(); print; next }
+        { buf[++cnt] = $0 }
+        END { flush() }
+    ' "${file}" > "${tmp}" && cat "${tmp}" > "${file}"
+    rm -f -- "${tmp}"
+}
+
+configure_apt_sources() {
+    step "APT izvori (contrib, non-free, non-free-firmware)"
+    local f upgrade=no
+    [[ ${OPT_UPGRADE} == yes ]] && upgrade=yes
+    shopt -s nullglob
+    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list; do
+        [[ -s ${f} ]] || continue
+        backup_original "${f}"
+        fix_oneline_sources "${f}" "${upgrade}"
+        msg "Ažuriran: ${f}"
+    done
+    for f in /etc/apt/sources.list.d/*.sources; do
+        grep -qiE '^URIs:.*debian' "${f}" || continue
+        backup_original "${f}"
+        fix_deb822_sources "${f}" "${upgrade}"
+        msg "Ažuriran: ${f}"
+    done
+    shopt -u nullglob
+
+    apt_update || die "apt-get update nije uspeo. Proveri izvore u /etc/apt (originali: *.forky-bak-* i /var/backups/forky-box)."
+    step "Nadogradnja sistema (full-upgrade)"
+    apt-get full-upgrade "${APT_OPTS[@]}" || die "apt-get full-upgrade nije uspeo."
+}
+
+# =============================================================================
+# 4. Paketi
+# =============================================================================
+install_packages() {
+    step "Instalacija paketa"
+    local section
+    for section in osnova zvuk izgled aplikacije sistem; do
+        msg "Grupa: ${section}"
+        install_section "${PKG_LIST}" "${section}"
+    done
+    install_section "${PKG_LIST}" bez_preporuka --no-recommends
+
+    step "Microsoft fontovi (pojaviće se licenca — prihvati je strelicama i Enter)"
+    # Direktno na terminal, da bi debconf dijalog radio normalno.
+    install_section "${PKG_LIST}" ms_fontovi --no-recommends >&3 2>&4
+
+    # Ako je pulseaudio ostao sa starog sistema, PipeWire ga zamenjuje.
+    if pkg_installed pulseaudio && pkg_installed pipewire-pulse; then
+        apt-get purge "${APT_OPTS[@]}" pulseaudio || true
+    fi
+}
+
+install_doublecmd() {
+    step "Double Commander"
+    local p
+    if p="$(pick_pkg 'doublecmd-qt|doublecmd-gtk')"; then
+        install_pkgs "${p}"
+        return
+    fi
+    if [[ ${OPT_DOUBLECMD} != yes ]]; then
+        note "Double Commander nije instaliran (nije u Forky-ju). Kasnije: sudo ./scripts/install_doublecmd.sh"
+        return
+    fi
+    msg "Double Commander trenutno nije u Forky-ju; instaliram ga iz zvaničnog upstream repoa."
+    bash "${FB_DIR}/scripts/install_doublecmd.sh" \
+        || note "Double Commander nije instaliran. Pokušaj ručno: sudo ./scripts/install_doublecmd.sh"
+}
+
+install_office() {
+    step "Kancelarijski paket: ${OPT_OFFICE}"
+    case "${OPT_OFFICE}" in
+        libreoffice)
+            install_section "${PKG_LIST}" libreoffice
+            ;;
+        wps)
+            FORKY_USER="${TARGET_USER}" bash "${FB_DIR}/scripts/install_wps_office.sh" \
+                || note "WPS Office nije instaliran. Preuzmi .deb u ~/Downloads i pokreni: sudo ./scripts/install_wps_office.sh"
+            ;;
+        none) msg "Preskačem." ;;
+    esac
+}
+
+# =============================================================================
+# 5. Sistemska podešavanja
+# =============================================================================
+install_system_files() {
+    step "Sistemski fajlovi (skripte, teme, pozadine, ikonice)"
+    local f
+
+    # Pomoćne skripte -> /usr/local/bin (vlasnik root, 755; ne 777)
+    for f in "${FB_DIR}"/bin/*; do
+        [[ -f ${f} ]] || continue
+        install -m 755 -o root -g root -- "${f}" "/usr/local/bin/$(basename -- "${f}")"
+    done
+    # Stari debinfo iz Bullseye_Box-a (bio je u /usr/bin sa dozvolama 777)
+    if [[ -f /usr/bin/debinfo ]] && ! dpkg -S /usr/bin/debinfo >/dev/null 2>&1; then
+        rm -f /usr/bin/debinfo
+    fi
+
+    # Openbox tema
+    rm -rf /usr/share/themes/Forky-Dark
+    cp -r -- "${FB_DIR}/themes/Forky-Dark" /usr/share/themes/
+    chmod -R u=rwX,go=rX /usr/share/themes/Forky-Dark
+
+    # Pozadine
+    install -d -m 755 /usr/share/backgrounds/forky-box
+    cp -r -- "${FB_DIR}/wallpapers/." /usr/share/backgrounds/forky-box/
+    chown -R root:root /usr/share/backgrounds/forky-box
+    chmod -R u=rwX,go=rX /usr/share/backgrounds/forky-box
+
+    # Ikonica za ncmpcpp (u hicolor temu, ne direktno u /usr/share/icons)
+    install -D -m 644 "${FB_DIR}/icons/ncmpcpp-48.png" /usr/local/share/icons/hicolor/48x48/apps/ncmpcpp.png
+    install -D -m 644 "${FB_DIR}/icons/ncmpcpp-64.png" /usr/local/share/icons/hicolor/64x64/apps/ncmpcpp.png
+}
+
+configure_terminal_alternative() {
+    step "Podrazumevani terminal (x-terminal-emulator -> urxvt preko urxvtcd)"
+    if [[ -x /usr/bin/urxvtcd ]]; then
+        update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/bin/urxvtcd 60
+        update-alternatives --set x-terminal-emulator /usr/bin/urxvtcd
+    else
+        note "urxvtcd nije pronađen; x-terminal-emulator nije menjan."
+    fi
+}
+
+configure_lightdm() {
+    step "LightDM (sesija Openbox, tema, pozadina)"
+    install -d -m 755 /etc/lightdm/lightdm.conf.d
+    cat > /etc/lightdm/lightdm.conf.d/50-forky-box.conf <<'EOF'
+# Forky-Box
+[Seat:*]
+greeter-session=lightdm-gtk-greeter
+user-session=openbox
+EOF
+    local conf=/etc/lightdm/lightdm-gtk-greeter.conf
+    if [[ -f ${conf} ]]; then
+        backup_original "${conf}"
+        set_ini_key "${conf}" greeter background "${LIGHTDM_WALLPAPER}"
+        set_ini_key "${conf}" greeter theme-name "Arc-Dark"
+        set_ini_key "${conf}" greeter icon-theme-name "Papirus-Dark"
+        set_ini_key "${conf}" greeter font-name "Ubuntu 11"
+        set_ini_key "${conf}" greeter clock-format "%H:%M  %d.%m.%Y."
+        set_ini_key "${conf}" greeter indicators "~host;~spacer;~clock;~spacer;~layout;~session;~power"
+    else
+        note "Nema ${conf} — LightDM GTK greeter nije instaliran?"
+    fi
+    systemctl set-default graphical.target >/dev/null
+}
+
+configure_mpd_system() {
+    # Debianov sistemski mpd zauzima port 6600 i ne koristi korisnikov config.
+    # Muzika se pušta preko korisničkog servisa (systemctl --user), pa sistemski gasimo.
+    if systemctl list-unit-files mpd.service >/dev/null 2>&1; then
+        systemctl disable --now mpd.service mpd.socket >/dev/null 2>&1 || true
+        msg "Sistemski mpd servis je isključen (koristi se korisnički)."
+    fi
+}
+
+configure_network_manager() {
+    # Interfejsi iz /etc/network/interfaces su "unmanaged" u NetworkManager-u,
+    # pa nm-applet ne može da ih kontroliše. Jednostavne DHCP žične stavke
+    # prepuštamo NetworkManager-u; Wi-Fi sa lozinkom ostavljamo netaknut.
+    local f=/etc/network/interfaces
+    [[ -f ${f} ]] || return 0
+    pkg_installed network-manager || return 0
+    if grep -qE '^[[:space:]]*wpa-|^[[:space:]]*wireless-' "${f}"; then
+        note "U ${f} je podešen Wi-Fi; ostavljen je. Ako nm-applet prikazuje 'unmanaged', pogledaj docs/SAVETI.md."
+        return 0
+    fi
+    # Menjamo samo ako postoji DHCP interfejs (osim lo) i nema statičkih adresa.
+    if ! awk '$1 == "iface" && $2 != "lo" && $4 == "dhcp" { found = 1 } END { exit !found }' "${f}"; then
+        return 0
+    fi
+    if awk '$1 == "iface" && $2 != "lo" && $4 == "static" { found = 1 } END { exit !found }' "${f}"; then
+        note "U ${f} postoji statička adresa; ostavljen je netaknut."
+        return 0
+    fi
+    backup_path "${f}"
+    awk '
+        function off(line) { print "# [forky-box] NetworkManager: " line }
+        $1 == "auto" || $1 == "allow-hotplug" {
+            keep = 1
+            for (i = 2; i <= NF; i++) if ($i != "lo") keep = 0
+            if (keep) print; else off($0)
+            next
+        }
+        $1 == "iface" { inblock = ($2 != "lo"); if (inblock) off($0); else print; next }
+        $1 == "source" || $1 == "source-directory" || $1 == "mapping" { inblock = 0; print; next }
+        inblock && NF > 0 && $1 !~ /^#/ { off($0); next }
+        { print }
+    ' "$(backup_dest "${f}")" > "${f}"
+    msg "Žična mreža iz ${f} prepuštena NetworkManager-u (važi posle restarta)."
+}
+
+# =============================================================================
+# 6. Korisnička podešavanja
+# =============================================================================
+install_dotfiles() {
+    step "Podešavanja za korisnika ${TARGET_USER}"
+    local src rel dst mode
+
+    as_user xdg-user-dirs-update >/dev/null 2>&1 || true
+    MUSIC_DIR="$(user_xdg_dir MUSIC)"
+    as_user mkdir -p -- "${MUSIC_DIR}" "${TARGET_HOME}/.local/bin" "${TARGET_HOME}/.local/share/mpd/playlists"
+
+    # Šabloni (@HOME@, @USER@, @MUSIC_DIR@, @WALLPAPER@) se popunjavaju pre
+    # poređenja, pa ponovno pokretanje ne pravi suvišne rezervne kopije.
+    local tmp
+    tmp="$(mktemp)"
+    while IFS= read -r -d '' src; do
+        rel="${src#"${FB_DIR}/dotfiles/"}"
+        dst="${TARGET_HOME}/${rel}"
+        mode=644
+        [[ -x ${src} ]] && mode=755
+        cp -- "${src}" "${tmp}"
+        if grep -q '@[A-Z_]*@' "${tmp}"; then
+            fill_placeholders "${tmp}" "HOME=${TARGET_HOME}" "USER=${TARGET_USER}" \
+                "MUSIC_DIR=${MUSIC_DIR}" "WALLPAPER=${DEFAULT_WALLPAPER}"
+        fi
+        [[ ${rel} == .config/openbox/menu.xml ]] && write_office_menu "${tmp}"
+        user_install_file "${tmp}" "${dst}" "${mode}"
+    done < <(find "${FB_DIR}/dotfiles" -type f -print0)
+    rm -f -- "${tmp}"
+
+    install_geany_colorschemes
+    configure_user_services
+    configure_user_defaults
+    configure_bashrc
+}
+
+# Ubacuje stavke za izabrani kancelarijski paket u Openbox meni (FAJL).
+write_office_menu() {
+    local menu="$1" office_items="" tmp
+    case "${OPT_OFFICE}" in
+        wps)
+            office_items='		<item label="WPS Writer"><action name="Execute"><command>wps</command></action></item>
+		<item label="WPS Spreadsheets"><action name="Execute"><command>et</command></action></item>
+		<item label="WPS Presentation"><action name="Execute"><command>wpp</command></action></item>
+		<item label="WPS PDF"><action name="Execute"><command>wpspdf</command></action></item>
+		<separator/>'
+            ;;
+        libreoffice)
+            office_items='		<item label="LibreOffice Writer"><action name="Execute"><command>libreoffice --writer</command></action></item>
+		<item label="LibreOffice Calc"><action name="Execute"><command>libreoffice --calc</command></action></item>
+		<item label="LibreOffice Impress"><action name="Execute"><command>libreoffice --impress</command></action></item>
+		<separator/>'
+            ;;
+    esac
+    tmp="$(mktemp)"
+    awk -v items="${office_items}" '
+        /@OFFICE_MENU@/ { if (items != "") print items; next }
+        { print }
+    ' "${menu}" > "${tmp}" && cat "${tmp}" > "${menu}"
+    rm -f -- "${tmp}"
+}
+
+install_geany_colorschemes() {
+    local tmp dst="${TARGET_HOME}/.config/geany/colorschemes"
+    tmp="$(as_user mktemp -d)"
+    if as_user git clone --quiet --depth 1 https://github.com/geany/geany-themes.git "${tmp}/geany-themes"; then
+        as_user mkdir -p -- "${dst}"
+        as_user cp -- "${tmp}"/geany-themes/colorschemes/*.conf "${dst}/"
+        msg "Geany šeme boja: $(find "${dst}" -name '*.conf' | wc -l)"
+    else
+        note "Geany šeme boja nisu preuzete (GitHub nedostupan?)."
+    fi
+    rm -rf -- "${tmp}"
+}
+
+configure_user_services() {
+    # mpd kao korisnički systemd servis (pokreće se pri prijavi)
+    local unit=""
+    [[ -f /usr/lib/systemd/user/mpd.service ]] && unit=/usr/lib/systemd/user/mpd.service
+    [[ -z ${unit} && -f /lib/systemd/user/mpd.service ]] && unit=/lib/systemd/user/mpd.service
+    if [[ -n ${unit} ]]; then
+        as_user mkdir -p "${TARGET_HOME}/.config/systemd/user/default.target.wants"
+        as_user ln -sfn "${unit}" "${TARGET_HOME}/.config/systemd/user/default.target.wants/mpd.service"
+        msg "mpd: korisnički servis uključen."
+    else
+        note "mpd korisnički servis nije pronađen; ncmpcpp neće imati server."
+    fi
+
+    # picom pokreće forky-compositor (bira glx ili xrender), pa isključujemo
+    # njegov XDG autostart da ne bi radila dva kompozitora.
+    local autostart="${TARGET_HOME}/.config/autostart"
+    as_user mkdir -p -- "${autostart}"
+    local name
+    for name in picom compton; do
+        printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n' "${name}" \
+            | as_user tee "${autostart}/${name}.desktop" >/dev/null
+    done
+}
+
+configure_user_defaults() {
+    # Podrazumevani fajl menadžer (u Bullseye_Box-u se ovo izvršavalo kao root)
+    as_user xdg-mime default pcmanfm-qt.desktop inode/directory 2>/dev/null || true
+    local img
+    for img in image/png image/jpeg image/gif image/webp image/bmp image/tiff; do
+        as_user xdg-mime default nsxiv.desktop "${img}" 2>/dev/null || true
+    done
+}
+
+configure_bashrc() {
+    set_managed_block "${TARGET_HOME}/.bashrc" '# Ovaj blok održava Forky-Box (forky-box.sh); izmene van njega se čuvaju.
+case ":${PATH}:" in *":${HOME}/.local/bin:"*) ;; *) PATH="${HOME}/.local/bin:${PATH}" ;; esac
+# Informacije o sistemu pri otvaranju terminala
+if [[ $- == *i* ]] && command -v debinfo >/dev/null 2>&1; then
+    debinfo
+fi'
+}
+
+install_extra_themes() {
+    [[ ${OPT_EXTRA_THEMES} == yes ]] || return 0
+    step "Dodatne teme"
+    FORKY_USER="${TARGET_USER}" bash "${FB_DIR}/scripts/install_extra_themes.sh" \
+        || note "Dodatne teme nisu instalirane."
+}
+
+# =============================================================================
+# 7. Kraj
+# =============================================================================
+summary() {
+    step "Gotovo"
+    if (( ${#FB_MISSING_PKGS[@]} )); then
+        warn "Paketi kojih trenutno nema u izvorima (preskočeni): ${FB_MISSING_PKGS[*]}"
+    fi
+    if (( ${#FB_FAILED_PKGS[@]} )); then
+        warn "Paketi čija instalacija nije uspela: ${FB_FAILED_PKGS[*]}"
+    fi
+    local n
+    for n in "${FB_NOTES[@]}"; do warn "${n}"; done
+    msg "Zapisnik instalacije: ${LOG_FILE}"
+    msg "Restartuj računar: sudo reboot"
+}
+
+main() {
+    parse_args "$@"
+    require_root
+    detect_target_user
+    start_logging
+    check_system
+    ask_questions
+    configure_apt_sources
+    install_packages
+    install_doublecmd
+    install_office
+    install_system_files
+    configure_terminal_alternative
+    configure_lightdm
+    configure_mpd_system
+    configure_network_manager
+    install_dotfiles
+    install_extra_themes
+    summary
+}
+
+# Kad se fajl uključi sa "source" (testovi), ništa se ne pokreće.
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    main "$@"
+fi

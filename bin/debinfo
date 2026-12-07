@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# debinfo — kratak pregled sistema pri otvaranju terminala (Forky-Box)
+# Radi i u konzoli (TTY) i pod X-om; komande koje nisu dostupne se preskaču.
+
+get() { "$@" 2>/dev/null; }
+
+user_host="${USER:-$(id -un)}@$(hostname 2>/dev/null)"
+os="$(. /etc/os-release 2>/dev/null && printf '%s' "${PRETTY_NAME:-Debian}")"
+debver="$(get cat /etc/debian_version)"
+host="$(get cat /sys/devices/virtual/dmi/id/product_name)"
+kernel="$(uname -sr)"
+uptime_p="$(get uptime -p | sed 's/^up //')"
+packages="$(get dpkg-query -f '${db:Status-Abbrev}\n' -W | grep -c '^ii')"
+shell_name="$(basename -- "${SHELL:-sh}")"
+cpu="$(get lscpu | awk -F: '/^Model name/ {sub(/^[ \t]+/, "", $2); print $2; exit}' \
+        | sed -E 's/\((R|TM|tm)\)//g; s/ (CPU|Processor)//g; s/ +/ /g')"
+gpu="$(get lspci | awk -F': ' '/VGA|3D controller|Display controller/ {print $2; exit}' \
+        | sed -E 's/ Corporation//; s/ \(rev [0-9a-f]+\)//')"
+ram="$(get free -h | awk '/^Mem:/ {print $3 " / " $2}')"
+ip_addr="$(get hostname -I | awk '{print $1}')"
+
+gtk_ini="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini"
+gtk_theme="$(get awk -F= '/^gtk-theme-name/ {print $2; exit}' "$gtk_ini")"
+icon_theme="$(get awk -F= '/^gtk-icon-theme-name/ {print $2; exit}' "$gtk_ini")"
+
+wm="—"; resolution="—"
+if [[ -n ${DISPLAY:-} ]]; then
+    wm="$(get wmctrl -m | awk -F': ' '/^Name/ {print $2; exit}')"
+    resolution="$(get xdpyinfo | awk '/dimensions:/ {print $2; exit}')"
+fi
+
+# Boje
+if [[ -t 1 ]]; then
+    R=$'\e[91m'; C=$'\e[96m'; N=$'\e[0m'
+else
+    R=''; C=''; N=''
+fi
+
+logo=(
+'          _,met$$$$$gg.        '
+'       ,g$$$$$$$$$$$$$$$P.     '
+'     ,g$$P""       """Y$$.".   '
+'    ,$$P"              `$$$.   '
+'   ,$$P       ,ggs.     `$$b:  '
+'   `d$$"     ,$P""   .    $$$  '
+'    $$P      d$"     ,    $$P  '
+'    $$:      $$.   -    ,d$$"  '
+'    $$;      Y$b._   _,d$P"    '
+'    Y$$.    `.`"Y$$$$P""       '
+'    `$$b      "-.__            '
+'     `Y$$                      '
+'      `Y$$.                    '
+'        `$$b.                  '
+'          `Y$$b.               '
+'             `"Y$b._           '
+'                 `"""          '
+)
+
+info=(
+"${C}${user_host}${N}"
+"-----------------------------"
+"${C}OS:${N}         ${os} (${debver})"
+"${C}Host:${N}       ${host:-—}"
+"${C}Kernel:${N}     ${kernel}"
+"${C}Uptime:${N}     ${uptime_p:-—}"
+"${C}Paketi:${N}     ${packages:-—}"
+"${C}Shell:${N}      ${shell_name}"
+"${C}Rezolucija:${N} ${resolution:-—}"
+"${C}WM:${N}         ${wm:-—}"
+"${C}GTK tema:${N}   ${gtk_theme:-—}"
+"${C}Ikonice:${N}    ${icon_theme:-—}"
+"${C}Terminal:${N}   ${TERM:-—}"
+"${C}CPU:${N}        ${cpu:-—}"
+"${C}GPU:${N}        ${gpu:-—}"
+"${C}RAM:${N}        ${ram:-—}"
+"${C}IP:${N}         ${ip_addr:-—}"
+)
+
+echo
+for i in "${!logo[@]}"; do
+    printf '%s%s%s  %s\n' "$R" "${logo[$i]}" "$N" "${info[$i]:-}"
+done
+echo

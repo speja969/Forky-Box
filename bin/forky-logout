@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# forky-logout — meni za odjavu/gašenje (Win + x), zamena za obsession-logout.
+# Gašenje i restart idu preko systemd/logind, pa ne traže sudo lozinku.
+
+set -u
+
+options=$'Lock\nLog out\nSuspend\nHibernate\nReboot\nShut down'
+
+if command -v dmenu >/dev/null 2>&1; then
+    choice="$(printf '%s\n' "${options}" | dmenu -i -p 'Exit:' -fn 'Ubuntu-11' \
+        -nb '#16181b' -nf '#c5c8c6' -sb '#d70a53' -sf '#ffffff')"
+else
+    echo "dmenu nije instaliran (paket suckless-tools)." >&2
+    exit 1
+fi
+
+lock() {
+    if command -v xscreensaver-command >/dev/null 2>&1; then
+        xscreensaver-command -lock >/dev/null 2>&1
+    fi
+}
+
+case "${choice}" in
+    "Lock")      lock ;;
+    "Log out")   openbox --exit ;;
+    "Suspend")   lock; sleep 1; systemctl suspend ;;
+    "Hibernate") lock; sleep 1; systemctl hibernate ;;
+    "Reboot")    systemctl reboot ;;
+    "Shut down") systemctl poweroff ;;
+    *) exit 0 ;;
+esac

@@ -1,0 +1,11 @@
+[Desktop Entry]
+# Forky-Box: pokreće ranger u x-terminal-emulator-u (tint2 ne podržava Terminal=true)
+Type=Application
+Name=ranger
+GenericName=File Manager
+Comment=Launches the ranger file manager
+Exec=x-terminal-emulator -T "ranger file manager" -e ranger
+Icon=utilities-terminal
+Terminal=false
+Categories=ConsoleOnly;System;FileTools;FileManager;
+Keywords=File;Manager;Browser;Explorer;Launcher;Vi;Vim;Python;

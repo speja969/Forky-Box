@@ -1,0 +1,75 @@
+--[[ Forky-Box: conky panel sa informacijama i prečicama
+     (svaki *.conkyrc u ~/.config/conky pokreće conky-session)
+
+ Dokumentacija: man conky
+ Primeri: https://forums.bunsenlabs.org/viewtopic.php?id=512
+]]
+
+conky.config = {
+	background = true,
+	use_xft = true,
+	font = 'Sans:size=10',
+	xftalpha = 1,
+	update_interval = 1.0,
+	total_run_times = 0,
+	own_window = true,
+	own_window_transparent = true,
+	own_window_argb_visual = true,
+	own_window_type = 'desktop',
+	own_window_hints = 'undecorated,below,skip_taskbar,skip_pager,sticky',
+	own_window_class = 'Conky',
+	own_window_title = 'Forky-Box Conky',
+	double_buffer = true,
+	minimum_width = 220, minimum_height = 200,
+	maximum_width = 260,
+	draw_shades = false,
+	draw_borders = false,
+	draw_graph_borders = false,
+	draw_outline = false,
+	default_color = 'f4ea07',
+	color1 = 'd70a53',
+	alignment = 'top_right',
+	gap_x = 30,
+	gap_y = 45,
+	no_buffers = true,
+	uppercase = false,
+	cpu_avg_samples = 2,
+	override_utf8_locale = true,
+};
+
+conky.text = [[
+${color1}S Y S T E M    I N F O${color}
+${hr}
+Host:$alignr$nodename
+Uptime:$alignr$uptime
+RAM:$alignr$mem / $memmax
+Swap:$alignr$swap / $swapmax
+Root:$alignr${fs_used /} / ${fs_size /}
+${if_mounted /home}Home:$alignr${fs_used /home} / ${fs_size /home}
+${endif}CPU:$alignr${cpu cpu0}%
+
+${color1}A P P S    S H O R T C U T S${color}
+${hr}
+Win + m${alignr}Launcher (dmenu)
+Win + r${alignr}Run (gmrun)
+Win + Space${alignr}Menu
+Win + t${alignr}Terminal
+Win + f${alignr}File Manager
+Win + c${alignr}Double Commander
+Win + w${alignr}Web Browser
+Win + e${alignr}Editor
+Win + h${alignr}Htop
+Win + n${alignr}ncmpcpp
+Win + v${alignr}Volume
+
+${color1}D E S K T O P    S H O R T C U T S${color}
+${hr}
+Alt + KP_Num${alignr}Snap window
+Win + d${alignr}Show desktop
+Win + Esc${alignr}Kill window
+Win + l${alignr}Lock Screen
+Win + x${alignr}Logout menu
+Print${alignr}Screenshot
+Alt + Shift${alignr}Keyboard layout
+Ctrl+Alt+BkSp${alignr}Exit Openbox
+]];

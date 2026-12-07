@@ -1,0 +1,11 @@
+# Forky-Box: promenljive okruženja za Openbox sesiju (učitava ih openbox-session).
+# Promenljive moraju imati "export" da bi ih videli programi.
+
+# Qt programi (pcmanfm-qt, qbittorrent, Double Commander) prate GTK temu (Arc-Dark)
+export QT_QPA_PLATFORMTHEME=gtk3
+
+# Lični programi i skripte (pipx, yt-dlp sa pipx-om...)
+case ":${PATH}:" in
+    *":${HOME}/.local/bin:"*) ;;
+    *) export PATH="${HOME}/.local/bin:${PATH}" ;;
+esac

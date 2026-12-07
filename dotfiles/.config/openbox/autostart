@@ -1,0 +1,52 @@
+# Forky-Box: Openbox autostart
+# Pokreće ga openbox-session pri svakoj prijavi (sh sintaksa).
+#
+# Programi koji imaju svoj XDG autostart (nm-applet, pasystray, xdg-user-dirs)
+# Openbox pokreće sam, posle ove skripte — zato ih ovde nema.
+# mpd se pokreće kao korisnički systemd servis (systemctl --user status mpd).
+
+# Polkit agent (lozinka za Synaptic, Disks, Timeshift...).
+# policykit-1-gnome je izbačen iz Debiana; uzima se prvi instalirani agent.
+for agent in \
+    /usr/libexec/polkit-mate-authentication-agent-1 \
+    /usr/lib/x86_64-linux-gnu/polkit-mate/polkit-mate-authentication-agent-1 \
+    /usr/bin/lxpolkit \
+    /usr/libexec/xfce-polkit
+do
+    if [ -x "$agent" ]; then
+        "$agent" &
+        break
+    fi
+done
+
+# Tastatura: engleska, srpska latinica, srpska ćirilica.
+# Alt+Shift menja raspored, lampica Scroll Lock svetli kad nije engleski.
+setxkbmap -layout us,rs,rs -variant ,latin, -option '' -option grp:alt_shift_toggle,grp_led:scroll
+numlockx on
+
+# Pozadina: ono što je izabrano u Azote-u, pa feh, pa podrazumevana slika.
+if [ -x "$HOME/.azotebg" ]; then
+    "$HOME/.azotebg" &
+elif [ -x "$HOME/.fehbg" ]; then
+    "$HOME/.fehbg" &
+else
+    feh --no-fehbg --bg-fill "@WALLPAPER@" &
+fi
+
+# Kompozitor (picom; glx ili xrender zavisno od grafičke)
+forky-compositor &
+
+# Panel
+tint2 &
+
+# urxvt daemon (x-terminal-emulator koristi urxvtcd -> urxvtc)
+urxvtd -q -o -f
+
+# Čuvar ekrana i zaključavanje (Win + l)
+xscreensaver --no-splash &
+
+# Automatsko montiranje USB diskova, ikonica u panelu dok je nešto montirano
+udiskie --automount --notify --smart-tray &
+
+# Conky panel sa prečicama
+(sleep 5 && conky-session start) &
