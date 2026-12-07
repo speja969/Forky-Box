@@ -21,7 +21,7 @@
 		<item label="Edit autostart"><action name="Execute"><command>geany ~/.config/openbox/autostart</command></action></item>
 		<separator/>
 		<item label="Restart panel"><action name="Execute"><command>sh -c "pkill -x tint2; tint2"</command></action></item>
-		<item label="Restart compositor"><action name="Execute"><command>forky-compositor</command></action></item>
+		<item label="Compositor on"><action name="Execute"><command>forky-compositor --force</command></action></item>
 		<item label="Compositor off"><action name="Execute"><command>forky-compositor --stop</command></action></item>
 		<item label="Restart conky"><action name="Execute"><command>conky-session restart</command></action></item>
 		<item label="Reconfigure Openbox"><action name="Reconfigure"/></item>
