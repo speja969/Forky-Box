@@ -262,8 +262,18 @@ configure_apt_sources() {
 # =============================================================================
 # 4. Paketi
 # =============================================================================
+# Unapred odgovori na debconf pitanja koja bi prekinula instalaciju.
+# (Licenca za MS fontove se namerno NE prihvata automatski.)
+preseed_debconf() {
+    debconf-set-selections <<'EOF'
+iperf3 iperf3/start_daemon boolean false
+EOF
+}
+
 install_packages() {
     step "Instalacija paketa"
+    # iperf3 dolazi uz hardinfo2 (test brzine mreže); ne treba da radi kao server.
+    preseed_debconf
     local section
     for section in osnova zvuk izgled aplikacije sistem; do
         msg "Grupa: ${section}"
