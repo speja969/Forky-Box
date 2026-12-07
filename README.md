@@ -126,7 +126,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Prijava | LightDM + GTK greeter | Arc-Dark, Papirus-Dark, pozadina |
 | Teme | Arc-Dark, Papirus-Dark, Numix | Qt programi prate GTK temu |
 | Pozadina | **Azote** + feh | zamena za nitrogen |
-| Terminal | urxvt (urxvtd), Terminator | Dracula boje, JetBrains Mono |
+| Terminal | **Terminator** (podrazumevani), urxvt | Dracula boje, JetBrains Mono |
 | Fajlovi | PCManFM-Qt, Double Commander, ranger | desni klik: **Otvori kao administrator**, **Uredi kao administrator** |
 | Editori | Geany (+ šeme boja), Mousepad, micro | |
 | Internet | Firefox ESR, qBittorrent | |

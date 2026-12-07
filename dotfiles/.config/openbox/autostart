@@ -39,9 +39,6 @@ forky-compositor &
 # Panel
 tint2 &
 
-# urxvt daemon (x-terminal-emulator koristi urxvtcd -> urxvtc)
-urxvtd -q -o -f
-
 # Čuvar ekrana i zaključavanje (Win + l)
 xscreensaver --no-splash &
 

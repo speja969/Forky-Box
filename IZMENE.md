@@ -87,6 +87,8 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   otvara poseban root prozor sa crvenom trakom „Root Instance“. „Open in Terminal“ sada otvara
   urxvt umesto xterm-a, a arhive xarchiver.
 * Root prozori i novi korisnici dobijaju istu temu i ikonice (Arc-Dark, Papirus-Dark).
+* Podrazumevani terminal (x-terminal-emulator) je **Terminator**, sa istim bojama i fontom kao
+  urxvt. urxvt ostaje u meniju; njegov daemon se više ne pokreće pri prijavi, nego tek kad zatreba.
 * Tasteri za zvuk (wpctl) i muziku (mpc), `Win + Space` za meni, `Win + c`, `Win + n`, `Win + r`.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa

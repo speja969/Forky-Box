@@ -370,12 +370,16 @@ EOF
 }
 
 configure_terminal_alternative() {
-    step "Podrazumevani terminal (x-terminal-emulator -> urxvt preko urxvtcd)"
-    if [[ -x /usr/bin/urxvtcd ]]; then
-        update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/bin/urxvtcd 60
-        update-alternatives --set x-terminal-emulator /usr/bin/urxvtcd
+    step "Podrazumevani terminal (x-terminal-emulator -> Terminator)"
+    # urxvt ostaje dostupan (urxvtcd sam pokreće urxvtd kad zatreba),
+    # a može se izabrati i u Settings -> Alternatives.
+    [[ -x /usr/bin/urxvtcd ]] && \
+        update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/bin/urxvtcd 40
+    if [[ -x /usr/bin/terminator ]]; then
+        update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/bin/terminator 60
+        update-alternatives --set x-terminal-emulator /usr/bin/terminator
     else
-        note "urxvtcd nije pronađen; x-terminal-emulator nije menjan."
+        note "Terminator nije instaliran; x-terminal-emulator nije menjan."
     fi
 }
 

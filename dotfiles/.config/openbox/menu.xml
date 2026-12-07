@@ -36,8 +36,8 @@
 	</menu>
 
 	<menu id="root-menu" label="Forky-Box">
-		<item label="Terminal emulator"><action name="Execute"><command>x-terminal-emulator</command></action></item>
-		<item label="Terminator"><action name="Execute"><command>terminator</command></action></item>
+		<item label="Terminator"><action name="Execute"><command>x-terminal-emulator</command></action></item>
+		<item label="URxvt"><action name="Execute"><command>urxvtcd</command></action></item>
 		<item label="Web browser"><action name="Execute"><command>x-www-browser</command></action></item>
 		<item label="Synaptic"><action name="Execute"><command>synaptic-pkexec</command></action></item>
 		<item label="htop"><action name="Execute"><command>x-terminal-emulator -T 'htop task manager' -e htop</command></action></item>
