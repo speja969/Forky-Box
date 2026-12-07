@@ -1,0 +1,17 @@
+[Desktop Entry]
+# Forky-Box: "Uredi kao administrator" za tekstualne fajlove (Geany kao root).
+Type=Action
+Name=Edit as administrator
+Name[sr]=Уреди као администратор
+Name[sr@latin]=Uredi kao administrator
+Tooltip=Edit this file in Geany with administrator (root) rights
+Tooltip[sr]=Уреди фајл у Geany-ју са администраторским (root) правима
+Tooltip[sr@latin]=Uredi fajl u Geany-ju sa administratorskim (root) pravima
+Icon=accessories-text-editor
+Profiles=text;
+
+[X-Action-Profile text]
+Name=Text
+MimeTypes=text/*;application/x-shellscript;application/xml;application/json;application/x-desktop;application/x-yaml;application/toml;
+SelectionCount==1
+Exec=lxsudo dbus-run-session -- geany %f

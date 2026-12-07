@@ -344,6 +344,31 @@ install_system_files() {
     install -D -m 644 "${FB_DIR}/icons/ncmpcpp-64.png" /usr/local/share/icons/hicolor/64x64/apps/ncmpcpp.png
 }
 
+# Podrazumevani izgled za ceo sistem: važi za root prozore ("Otvori kao
+# administrator", Synaptic...) i za nove korisnike.
+configure_system_defaults() {
+    step "Podrazumevani izgled za root i nove korisnike"
+    local gtk=/etc/gtk-3.0/settings.ini
+    install -d -m 755 /etc/gtk-3.0
+    [[ -e ${gtk} ]] || printf '[Settings]\n' > "${gtk}"
+    backup_original "${gtk}"
+    set_ini_key "${gtk}" Settings gtk-theme-name "Arc-Dark"
+    set_ini_key "${gtk}" Settings gtk-icon-theme-name "Papirus-Dark"
+    set_ini_key "${gtk}" Settings gtk-font-name "Ubuntu 10"
+    set_ini_key "${gtk}" Settings gtk-application-prefer-dark-theme "true"
+
+    # PCManFM-Qt ovo čita kad korisnik (npr. root) nema svoj settings.conf
+    install -d -m 755 /etc/xdg/pcmanfm-qt/default
+    cat > /etc/xdg/pcmanfm-qt/default/settings.conf <<'EOF'
+# Forky-Box: podrazumevana podešavanja PCManFM-Qt-a (za root i nove korisnike)
+[System]
+SuCommand=lxsudo dbus-run-session -- %s
+Terminal=x-terminal-emulator
+Archiver=xarchiver
+FallbackIconThemeName=Papirus-Dark
+EOF
+}
+
 configure_terminal_alternative() {
     step "Podrazumevani terminal (x-terminal-emulator -> urxvt preko urxvtcd)"
     if [[ -x /usr/bin/urxvtcd ]]; then
@@ -552,6 +577,17 @@ configure_user_services() {
 configure_user_defaults() {
     # Podrazumevani fajl menadžer (u Bullseye_Box-u se ovo izvršavalo kao root)
     as_user xdg-mime default pcmanfm-qt.desktop inode/directory 2>/dev/null || true
+
+    # PCManFM-Qt: root prozor preko lxsudo (kao u LXQt-u), "Open in Terminal" u
+    # našem terminalu (podrazumevano je xterm) i xarchiver za arhive.
+    # Menjaju se samo ovi ključevi; ostala podešavanja korisnika ostaju.
+    local pcm="${TARGET_HOME}/.config/pcmanfm-qt/default/settings.conf"
+    user_mkdir "$(dirname -- "${pcm}")"
+    [[ -e ${pcm} ]] || as_user touch -- "${pcm}"
+    set_ini_key "${pcm}" System SuCommand "lxsudo dbus-run-session -- %s"
+    set_ini_key "${pcm}" System Terminal "x-terminal-emulator"
+    set_ini_key "${pcm}" System Archiver "xarchiver"
+    set_ini_key "${pcm}" System FallbackIconThemeName "Papirus-Dark"
     local img
     for img in image/png image/jpeg image/gif image/webp image/bmp image/tiff; do
         as_user xdg-mime default nsxiv.desktop "${img}" 2>/dev/null || true
@@ -603,6 +639,7 @@ main() {
     install_doublecmd
     install_office
     install_system_files
+    configure_system_defaults
     configure_terminal_alternative
     configure_lightdm
     configure_mpd_system

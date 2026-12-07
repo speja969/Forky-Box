@@ -1,0 +1,18 @@
+[Desktop Entry]
+# Forky-Box: "Otvori kao administrator" u kontekstnom meniju PCManFM-Qt-a
+# (desni klik na fasciklu ili na prazan deo prozora). Traži lozinku (lxsudo).
+Type=Action
+Name=Open as administrator
+Name[sr]=Отвори као администратор
+Name[sr@latin]=Otvori kao administrator
+Tooltip=Open this folder in PCManFM-Qt with administrator (root) rights
+Tooltip[sr]=Отвори фасциклу у PCManFM-Qt-у са администраторским (root) правима
+Tooltip[sr@latin]=Otvori fasciklu u PCManFM-Qt-u sa administratorskim (root) pravima
+Icon=folder-root
+Profiles=folder;
+
+[X-Action-Profile folder]
+Name=Folder
+MimeTypes=inode/directory;
+SelectionCount==1
+Exec=lxsudo dbus-run-session -- pcmanfm-qt %f

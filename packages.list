@@ -125,6 +125,7 @@ bash-completion
 # Instalira se bez "Recommends" paketa (kao u Bullseye_Box), da ne povuku pola LXQt-a.
 [bez_preporuka]
 pcmanfm-qt
+lxqt-sudo                           # "Otvori kao administrator" u PCManFM-Qt-u (lxsudo)
 qbittorrent
 
 # Microsoft fontovi (contrib). Instalacija prikazuje licencu koju treba prihvatiti.

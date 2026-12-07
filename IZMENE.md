@@ -82,6 +82,11 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   softverskom renderovanju.
 * LightDM sa temom, ikonicama i pozadinom; Openbox kao podrazumevana sesija.
 * Qt programi (PCManFM-Qt, qBittorrent, Double Commander) prate GTK temu.
+* PCManFM-Qt: u kontekstnom meniju **Otvori kao administrator** (fascikla ili prazan deo prozora)
+  i **Uredi kao administrator** (tekstualni fajlovi, u Geany-ju). Traži lozinku preko lxsudo i
+  otvara poseban root prozor sa crvenom trakom „Root Instance“. „Open in Terminal“ sada otvara
+  urxvt umesto xterm-a, a arhive xarchiver.
+* Root prozori i novi korisnici dobijaju istu temu i ikonice (Arc-Dark, Papirus-Dark).
 * Tasteri za zvuk (wpctl) i muziku (mpc), `Win + Space` za meni, `Win + c`, `Win + n`, `Win + r`.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa

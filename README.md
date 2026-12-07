@@ -127,7 +127,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Teme | Arc-Dark, Papirus-Dark, Numix | Qt programi prate GTK temu |
 | Pozadina | **Azote** + feh | zamena za nitrogen |
 | Terminal | urxvt (urxvtd), Terminator | Dracula boje, JetBrains Mono |
-| Fajlovi | PCManFM-Qt, Double Commander, ranger | |
+| Fajlovi | PCManFM-Qt, Double Commander, ranger | desni klik: **Otvori kao administrator**, **Uredi kao administrator** |
 | Editori | Geany (+ šeme boja), Mousepad, micro | |
 | Internet | Firefox ESR, qBittorrent | |
 | Muzika | **mpd + ncmpcpp** | mpd se pokreće tek kad zatreba; vizualizator radi |
