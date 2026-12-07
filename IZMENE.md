@@ -63,6 +63,17 @@ Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je
 | obmenu-generator, obamenu | **forky-appmenu** | nije u Debianu |
 | dt-dark-theme (git) | **Forky-Dark** (u repou) | DT repo je arhiviran; i dalje je dostupan kao opcija |
 
+## Lakši sistem (po uzoru na Lilidog)
+
+Poređenje sa Lilidog Linux-om (Openbox na Debianu, ~350 MB posle prijave) pokazalo je da Forky-Box
+desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno radi. Zato:
+
+* **mpd na zahtev**: systemd socket aktivacija, pokreće se tek kad se ncmpcpp ili mpc poveže
+  (ušteda ~60 MB dok se ne pusti muzika). Socket sluša samo na 127.0.0.1, jer bi Debianov
+  `mpd.socket` inače otvorio port 6600 na svim mrežnim adresama.
+* **dbus-broker** umesto dbus-daemon-a, za sistem i korisnike.
+* **ModemManager** se isključuje ako nema mobilnog modema (pitanje u skripti, ili `--modem`).
+
 ## Novo
 
 * **forky-appmenu**: Openbox meni sa svim instaliranim aplikacijama, sa ikonicama iz teme,

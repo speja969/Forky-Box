@@ -15,7 +15,7 @@ require_root
 detect_target_user
 
 themes="${TARGET_HOME}/.themes"
-as_user mkdir -p -- "${themes}"
+user_mkdir "${themes}"   # Bullseye_Box ga je pravio kao root
 tmp="$(as_user mktemp -d)"
 trap 'rm -rf -- "${tmp}"' EXIT
 

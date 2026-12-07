@@ -3,7 +3,7 @@
 #
 # Programi koji imaju svoj XDG autostart (nm-applet, pasystray, xdg-user-dirs)
 # Openbox pokreće sam, posle ove skripte — zato ih ovde nema.
-# mpd se pokreće kao korisnički systemd servis (systemctl --user status mpd).
+# mpd se pokreće na zahtev, kad otvoriš ncmpcpp (systemctl --user status mpd.socket).
 
 # Polkit agent (lozinka za Synaptic, Disks, Timeshift...).
 # policykit-1-gnome je izbačen iz Debiana; uzima se prvi instalirani agent.

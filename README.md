@@ -44,7 +44,7 @@ sudo reboot
 Nije potreban `chmod 777`. Skripta se pokreće iz fascikle u koju je klonirana, ma gde ona bila.
 
 Na početku skripta postavi nekoliko pitanja (kancelarijski paket, prelazak sa Trixie na Forky,
-dodatne teme), pa dalje radi sama. Tokom instalacije Microsoft fontova pojaviće se licenca:
+dodatne teme, mobilni modem), pa dalje radi sama. Tokom instalacije Microsoft fontova pojaviće se licenca:
 strelicama izaberi `<Ok>` i `<Yes>`. Zapisnik instalacije je u `/var/log/forky-box-install.log`.
 
 Posle restarta pojavljuje se LightDM. Prijavi se i dobijaš Openbox sesiju.
@@ -58,6 +58,7 @@ Posle restarta pojavljuje se LightDM. Prijavi se i dobijaš Openbox sesiju.
 | `--upgrade-to-forky` | na Trixie sistemu prelazi na Forky bez pitanja |
 | `--no-doublecmd` | ne dodaje upstream repozitorijum za Double Commander |
 | `--extra-themes` | instalira i DT Dark temu i addy kolekcije tema |
+| `--modem` | zadržava ModemManager (3G/4G/5G modem); bez ove opcije se isključuje |
 | `-h`, `--help` | pomoć |
 
 Skripta može da se pokrene ponovo, na primer posle izmene `packages.list`. Pre izmene postojećih
@@ -129,19 +130,23 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Fajlovi | PCManFM-Qt, Double Commander, ranger | |
 | Editori | Geany (+ šeme boja), Mousepad, micro | |
 | Internet | Firefox ESR, qBittorrent | |
-| Muzika | **mpd + ncmpcpp** | radi odmah, sa vizualizatorom |
+| Muzika | **mpd + ncmpcpp** | mpd se pokreće tek kad zatreba; vizualizator radi |
 | Video | VLC, mpv, **yt-dlp** | yt-dlp je zamena za youtube-dl |
 | Zvuk | **PipeWire**, pavucontrol, **pasystray** | zamena za pulseaudio i pnmixer |
 | Slike | **nsxiv**, Mirage, scrot | nsxiv je naslednik sxiv-a |
 | Sistem | htop, **hardinfo2**, **lm-sensors**, gnome-disks, Timeshift, BleachBit, Synaptic, gdebi | |
 | Mreža | NetworkManager + **network-manager-applet**, nmap, **bind9-dnsutils** | |
 | Ostalo | conky, xscreensaver, udiskie, dunst, **plocate**, xfburn, SimpleScreenRecorder | |
+| Pozadina sistema | **dbus-broker** | brža i štedljivija zamena za dbus-daemon (kao na Lilidog-u) |
 
 Spisak paketa je u [`packages.list`](packages.list). Gde je napisano `nsxiv|sxiv`, instalira se prvi
 paket koji postoji u Forky-ju, pa skripta radi i kad se testing promeni. Paketi kojih nema se
 preskaču i prikazuju na kraju instalacije.
 
 ### Muzika (mpd + ncmpcpp)
+
+mpd ne radi stalno, nego se pokreće tek kad otvoriš ncmpcpp (`Win + n`) ili pritisneš Play. Do tada
+ne zauzima memoriju, a posle radi do odjave. Sluša samo na ovom računaru (127.0.0.1:6600).
 
 Fascikla sa muzikom se podešava automatski (`~/Muzika` ili `~/Music`). Ako hoćeš drugu, promeni
 `music_directory` u `~/.config/mpd/mpd.conf` i `mpd_music_dir` u `~/.config/ncmpcpp/config`, pa

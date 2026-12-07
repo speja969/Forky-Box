@@ -12,6 +12,7 @@
 #      --no-doublecmd          ne instaliraj Double Commander iz upstream repoa
 #      --upgrade-to-forky      ako je sistem Trixie (13), prebaci ga na Forky
 #      --extra-themes          instaliraj i dodatne teme (DT dark, addy kolekcije)
+#      --modem                 zadrži ModemManager (3G/4G/5G modem); inače se gasi
 #      -h, --help              ova pomoć
 # =============================================================================
 
@@ -29,9 +30,10 @@ OPT_OFFICE=""
 OPT_DOUBLECMD="ask"
 OPT_UPGRADE="ask"
 OPT_EXTRA_THEMES="ask"
+OPT_MODEM="ask"
 LOG_FILE="/var/log/forky-box-install.log"
 
-usage() { sed -n '3,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0; }
+usage() { sed -n '3,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0; }
 
 parse_args() {
     local arg
@@ -42,6 +44,7 @@ parse_args() {
             --no-doublecmd)      OPT_DOUBLECMD="no" ;;
             --upgrade-to-forky)  OPT_UPGRADE="yes" ;;
             --extra-themes)      OPT_EXTRA_THEMES="yes" ;;
+            --modem)             OPT_MODEM="yes" ;;
             -h|--help)           usage ;;
             *) die "Nepoznata opcija: ${arg} (pogledaj --help)" ;;
         esac
@@ -133,6 +136,14 @@ ask_questions() {
             OPT_EXTRA_THEMES=yes
         else
             OPT_EXTRA_THEMES=no
+        fi
+    fi
+
+    if [[ ${OPT_MODEM} == ask ]]; then
+        if ask_yes_no "Koristiš li 3G/4G/5G modem (mobilni internet preko USB modema ili SIM kartice)?" n; then
+            OPT_MODEM=yes
+        else
+            OPT_MODEM=no
         fi
     fi
 }
@@ -376,6 +387,23 @@ configure_mpd_system() {
     fi
 }
 
+# Lakši sistem, kao na Lilidog-u:
+#  - dbus-broker umesto dbus-daemon-a (brži i štedljiviji, radi posle restarta)
+#  - ModemManager se gasi ako nema mobilnog modema (kablovski/Wi-Fi internet)
+configure_system_services() {
+    step "Sistemski servisi (dbus-broker, ModemManager)"
+    if pkg_installed dbus-broker; then
+        systemctl enable dbus-broker.service >/dev/null 2>&1 || true
+        systemctl --global enable dbus-broker.service >/dev/null 2>&1 || true
+        msg "dbus-broker je uključen (važi posle restarta)."
+    fi
+    if [[ ${OPT_MODEM} == no ]] && systemctl list-unit-files ModemManager.service >/dev/null 2>&1; then
+        systemctl disable --now ModemManager.service >/dev/null 2>&1 || true
+        systemctl mask ModemManager.service >/dev/null 2>&1 || true
+        msg "ModemManager je isključen (vraćanje: sudo systemctl unmask ModemManager && sudo systemctl enable --now ModemManager)."
+    fi
+}
+
 configure_network_manager() {
     # Interfejsi iz /etc/network/interfaces su "unmanaged" u NetworkManager-u,
     # pa nm-applet ne može da ih kontroliše. Jednostavne DHCP žične stavke
@@ -421,7 +449,10 @@ install_dotfiles() {
 
     as_user xdg-user-dirs-update >/dev/null 2>&1 || true
     MUSIC_DIR="$(user_xdg_dir MUSIC)"
-    as_user mkdir -p -- "${MUSIC_DIR}" "${TARGET_HOME}/.local/bin" "${TARGET_HOME}/.local/share/mpd/playlists"
+    local d
+    for d in "${MUSIC_DIR}" "${TARGET_HOME}/.local/bin" "${TARGET_HOME}/.local/share/mpd/playlists"; do
+        user_mkdir "${d}"
+    done
 
     # Šabloni (@HOME@, @USER@, @MUSIC_DIR@, @WALLPAPER@) se popunjavaju pre
     # poređenja, pa ponovno pokretanje ne pravi suvišne rezervne kopije.
@@ -478,7 +509,7 @@ install_geany_colorschemes() {
     local tmp dst="${TARGET_HOME}/.config/geany/colorschemes"
     tmp="$(as_user mktemp -d)"
     if as_user git clone --quiet --depth 1 https://github.com/geany/geany-themes.git "${tmp}/geany-themes"; then
-        as_user mkdir -p -- "${dst}"
+        user_mkdir "${dst}"
         as_user cp -- "${tmp}"/geany-themes/colorschemes/*.conf "${dst}/"
         msg "Geany šeme boja: $(find "${dst}" -name '*.conf' | wc -l)"
     else
@@ -488,22 +519,29 @@ install_geany_colorschemes() {
 }
 
 configure_user_services() {
-    # mpd kao korisnički systemd servis (pokreće se pri prijavi)
-    local unit=""
-    [[ -f /usr/lib/systemd/user/mpd.service ]] && unit=/usr/lib/systemd/user/mpd.service
-    [[ -z ${unit} && -f /lib/systemd/user/mpd.service ]] && unit=/lib/systemd/user/mpd.service
-    if [[ -n ${unit} ]]; then
-        as_user mkdir -p "${TARGET_HOME}/.config/systemd/user/default.target.wants"
-        as_user ln -sfn "${unit}" "${TARGET_HOME}/.config/systemd/user/default.target.wants/mpd.service"
-        msg "mpd: korisnički servis uključen."
+    # mpd se pokreće NA ZAHTEV (systemd socket aktivacija): tek kad se ncmpcpp ili
+    # mpc poveže na 127.0.0.1:6600. Do tada ne zauzima memoriju (~60 MB).
+    # Ograničenje na lokalni računar je u ~/.config/systemd/user/mpd.socket.d/.
+    local udir=""
+    [[ -f /usr/lib/systemd/user/mpd.socket ]] && udir=/usr/lib/systemd/user
+    [[ -z ${udir} && -f /lib/systemd/user/mpd.socket ]] && udir=/lib/systemd/user
+    if [[ -n ${udir} ]]; then
+        local wants="${TARGET_HOME}/.config/systemd/user"
+        rm -f -- "${wants}/default.target.wants/mpd.service"   # stara verzija: stalno uključen
+        user_mkdir "${wants}/sockets.target.wants"
+        if as_user ln -sfn "${udir}/mpd.socket" "${wants}/sockets.target.wants/mpd.socket"; then
+            msg "mpd: pokreće se na zahtev (mpd.socket)."
+        else
+            note "mpd.socket nije uključen; ručno: systemctl --user enable --now mpd.socket"
+        fi
     else
-        note "mpd korisnički servis nije pronađen; ncmpcpp neće imati server."
+        note "mpd korisnički socket nije pronađen; ncmpcpp neće imati server."
     fi
 
     # picom pokreće forky-compositor (bira glx ili xrender), pa isključujemo
     # njegov XDG autostart da ne bi radila dva kompozitora.
     local autostart="${TARGET_HOME}/.config/autostart"
-    as_user mkdir -p -- "${autostart}"
+    user_mkdir "${autostart}"
     local name
     for name in picom compton; do
         printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n' "${name}" \
@@ -568,6 +606,7 @@ main() {
     configure_terminal_alternative
     configure_lightdm
     configure_mpd_system
+    configure_system_services
     configure_network_manager
     install_dotfiles
     install_extra_themes

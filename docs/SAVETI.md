@@ -75,6 +75,15 @@ je ne kontroliše. Skripta to sama ispravlja za žičnu DHCP mrežu. Za Wi-Fi:
    Liniju `lo` ostavi.
 1. Restartuj računar i poveži se preko ikonice mreže u panelu.
 
+## Servisi koje Forky-Box menja
+
+* **mpd** se pokreće na zahtev. Stanje: `systemctl --user status mpd.socket mpd`.
+  Ako hoćeš da radi stalno od prijave: `systemctl --user enable --now mpd.service`.
+* **dbus-broker**: provera `systemctl status dbus-broker`. Povratak na standardni dbus-daemon:
+  `sudo systemctl disable dbus-broker && sudo systemctl --global disable dbus-broker`, pa restart.
+* **ModemManager** (ako si kasnije nabavio 3G/4G/5G modem):
+  `sudo systemctl unmask ModemManager && sudo systemctl enable --now ModemManager`
+
 ## Raspored tastature
 
 `Alt + Shift` menja US → srpsku latinicu → srpsku ćirilicu; lampica Scroll Lock svetli kad nije US.

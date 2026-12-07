@@ -217,11 +217,37 @@ backup_original() {
     backup_path "${path}"
 }
 
+# Pravi direktorijum u home-u ciljnog korisnika (sa svim roditeljima), sa
+# korisnikom kao vlasnikom. Ako je neki od njih ostao u vlasništvu root-a
+# (npr. posle ranijeg "sudo mkdir"), vraća ga korisniku.
+user_mkdir() {
+    local dir="$1" path part
+    local -a parts
+    if [[ ${dir} != "${TARGET_HOME}"/* ]]; then
+        as_user mkdir -p -- "${dir}"
+        return
+    fi
+    path="${TARGET_HOME}"
+    IFS=/ read -r -a parts <<< "${dir#"${TARGET_HOME}"/}"
+    for part in "${parts[@]}"; do
+        [[ -z ${part} ]] && continue
+        path="${path}/${part}"
+        if [[ -L ${path} ]]; then
+            continue
+        elif [[ ! -e ${path} ]]; then
+            mkdir -m 755 -- "${path}" || return 1
+            chown "${TARGET_USER}:${TARGET_GROUP}" -- "${path}"
+        elif [[ -d ${path} && $(stat -c %u -- "${path}") == 0 ]]; then
+            chown "${TARGET_USER}:${TARGET_GROUP}" -- "${path}"
+        fi
+    done
+}
+
 # Kopira fajl u home ciljnog korisnika sa ispravnim vlasnikom i dozvolama.
 # user_install_file IZVOR CILJ [MOD]
 user_install_file() {
     local src="$1" dst="$2" mode="${3:-644}"
-    as_user mkdir -p -- "$(dirname -- "${dst}")"
+    user_mkdir "$(dirname -- "${dst}")" || return 1
     if [[ -e ${dst} ]] && ! cmp -s -- "${src}" "${dst}"; then
         backup_path "${dst}"
     fi
