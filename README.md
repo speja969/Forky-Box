@@ -135,6 +135,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Zvuk | **PipeWire**, pavucontrol, **pasystray** | zamena za pulseaudio i pnmixer |
 | Slike | **nsxiv**, Mirage, scrot | nsxiv je naslednik sxiv-a |
 | Sistem | htop, **hardinfo2**, **lm-sensors**, gnome-disks, Timeshift, BleachBit, Synaptic, gdebi | |
+| Info o sistemu | **debinfo** (pri otvaranju terminala), **fastfetch** | fastfetch je naslednik neofetch-a, za detaljniji pregled |
 | Mreža | NetworkManager + **network-manager-applet**, nmap, **bind9-dnsutils** | |
 | Ostalo | conky, xscreensaver, udiskie, dunst, **plocate**, xfburn, SimpleScreenRecorder | |
 | Pozadina sistema | **dbus-broker** | brža i štedljivija zamena za dbus-daemon (kao na Lilidog-u) |
