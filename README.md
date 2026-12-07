@@ -122,7 +122,8 @@ sudo apt install doublecmd-qt
 | `Win + r` | gmrun | | `Win + l` | zaključaj ekran |
 | `Win + Space` | Openbox meni | | `Win + x` | meni za odjavu i gašenje |
 | `Win + t` | Terminator | | `Win + Esc` | ubij prozor (xkill) |
-| `Win + f` | PCManFM-Qt | | `Alt + Num 1-9` | prozor u polovinu ili ugao ekrana |
+| `Win + f` | PCManFM-Qt | | `Win + ←/→/↑/↓` | prozor na levu/desnu/gornju/donju polovinu |
+| `Win + Enter` | preko celog ekrana / nazad | | `Alt + Num 1-9` | prozor u polovinu ili ugao ekrana |
 | `Win + c` | Double Commander | | `Alt + Num 5` | maksimizuj |
 | `Win + w` | Firefox ESR | | `Ctrl + Alt + ←/→` | prethodna/sledeća radna površina |
 | `Win + e` | Geany | | `Win + F1…F4` | radna površina 1–4 |

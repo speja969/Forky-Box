@@ -64,6 +64,8 @@ Win + v${alignr}Volume
 
 ${color1}D E S K T O P    S H O R T C U T S${color}
 ${hr}
+Win + Arrows${alignr}Half screen
+Win + Enter${alignr}Maximize
 Alt + KP_Num${alignr}Snap window
 Win + d${alignr}Show desktop
 Win + Esc${alignr}Kill window
