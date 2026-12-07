@@ -78,9 +78,10 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
 
 * **forky-appmenu**: Openbox meni sa svim instaliranim aplikacijama, sa ikonicama iz teme,
   nazivima na srpskom ako ih program ima i keširanjem.
-* **forky-compositor**: picom sa glx-om na pravoj grafičkoj, sa xrender-om u virtuelnoj mašini sa
-  3D ubrzanjem, a bez 3D ubrzanja (softversko crtanje, llvmpipe) se uopšte ne pokreće, jer su
-  prozori pri pomeranju postajali providni ili nevidljivi (prijavljeno sa probe u VirtualBox-u).
+* **forky-compositor**: picom sa glx-om na pravoj grafičkoj kartici. U virtuelnoj mašini i uz
+  softversko crtanje (llvmpipe) se ne pokreće sam: na probi u VirtualBox-u prozori su pri
+  pomeranju postajali providni, a sa 3D ubrzanjem kursor je kasnio nekoliko sekundi.
+  Ručno: Settings → Compositor on.
 * LightDM sa temom, ikonicama i pozadinom; Openbox kao podrazumevana sesija.
 * Qt programi (PCManFM-Qt, qBittorrent, Double Commander) prate GTK temu.
 * PCManFM-Qt: u kontekstnom meniju **Otvori kao administrator** (fascikla ili prazan deo prozora)

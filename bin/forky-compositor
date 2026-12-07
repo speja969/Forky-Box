@@ -2,13 +2,13 @@
 # forky-compositor — pokreće picom (naslednik compton-a) samo kad grafika to podnosi.
 #
 #   - pravo hardversko ubrzanje na stvarnom računaru  -> picom sa glx
-#   - virtuelna mašina sa 3D ubrzanjem (VirtualBox...) -> picom sa xrender
-#   - softversko crtanje (llvmpipe/softpipe), npr. VirtualBox bez 3D ubrzanja
-#                                                      -> picom se NE pokreće
-#     (prozori bi pri pomeranju postajali providni ili nevidljivi, a sve bi kočilo)
+#   - virtuelna mašina (VirtualBox, VMware, KVM...)   -> picom se NE pokreće
+#   - softversko crtanje (llvmpipe/softpipe)           -> picom se NE pokreće
+#   Proba u VirtualBox-u: bez 3D ubrzanja prozori su pri pomeranju postajali
+#   providni/nevidljivi, a sa 3D ubrzanjem kursor je kasnio nekoliko sekundi.
 #
 #   forky-compositor            pokreni ili restartuj (automatski izbor)
-#   forky-compositor --force    pokreni i uz softversko crtanje (xrender)
+#   forky-compositor --force    pokreni ipak (u VM-u i uz softversko crtanje: xrender)
 #   forky-compositor --stop     ugasi
 
 set -u
@@ -42,14 +42,16 @@ if command -v systemd-detect-virt >/dev/null 2>&1 && systemd-detect-virt --vm --
     vm=1
 fi
 
-if (( software )); then
+if (( software || vm )); then
     if [[ ${mode} != --force ]]; then
-        msg="Kompozitor nije pokrenut: grafika se crta softverski (nema 3D ubrzanja)."
-        echo "${msg} Za uključivanje ipak: forky-compositor --force" >&2
+        if (( vm )); then
+            why="virtuelna mašina"
+        else
+            why="grafika se crta softverski (nema 3D ubrzanja)"
+        fi
+        echo "Kompozitor nije pokrenut: ${why}. Za uključivanje ipak: forky-compositor --force" >&2
         exit 0
     fi
-    args+=(--backend xrender --blur-method none)
-elif (( vm )); then
     args+=(--backend xrender --blur-method none)
 else
     args+=(--backend glx)

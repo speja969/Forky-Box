@@ -180,10 +180,9 @@ Saveti (swap fajl, sudo bez lozinke, senzori, Wi-Fi, testing) su u [docs/SAVETI.
   sudo mount /dev/cdrom /mnt && sudo sh /mnt/VBoxLinuxAdditions.run
   ```
 * Za deljene fascikle: `sudo adduser $USER vboxsf`
-* Bez 3D ubrzanja kompozitor (picom) se ne pokreće, jer bi prozori pri pomeranju postajali
-  providni. Za glatkije pomeranje prozora u VirtualBox-u: Display → Graphics Controller
-  **VMSVGA**, Video Memory **128 MB**, uključi **Enable 3D Acceleration**, i daj mašini bar
-  **2 procesora** (System → Processor).
+* U virtuelnoj mašini kompozitor (picom) se ne pokreće sam, jer u VirtualBox-u pravi probleme
+  (providni prozori, kursor koji kasni). Preporuka: Display → Graphics Controller **VMSVGA**,
+  Video Memory **128 MB**, **3D Acceleration isključeno**, System → Processor bar **2 procesora**.
 
 ---
 
