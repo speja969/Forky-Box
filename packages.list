@@ -12,7 +12,6 @@ xorg
 x11-utils
 x11-xserver-utils
 dbus-x11
-dbus-broker                         # brža zamena za dbus-daemon (kao na Lilidog-u)
 openbox
 obconf
 python3-xdg                         # XDG autostart u Openbox-u (nm-applet, pasystray...)

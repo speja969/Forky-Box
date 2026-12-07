@@ -138,7 +138,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Info o sistemu | **debinfo** (pri otvaranju terminala), **fastfetch** | fastfetch je naslednik neofetch-a, za detaljniji pregled |
 | Mreža | NetworkManager + **network-manager-applet**, nmap, **bind9-dnsutils** | |
 | Ostalo | conky, xscreensaver, udiskie, dunst, **plocate**, xfburn, SimpleScreenRecorder | |
-| Pozadina sistema | **dbus-broker** | brža i štedljivija zamena za dbus-daemon (kao na Lilidog-u) |
+| Pozadina sistema | **dbus-broker** | brža i štedljivija zamena za dbus-daemon (kao na Lilidog-u); poruka „Job for dbus-broker.service failed“ tokom instalacije je očekivana, radi posle restarta |
 
 Spisak paketa je u [`packages.list`](packages.list). Gde je napisano `nsxiv|sxiv`, instalira se prvi
 paket koji postoji u Forky-ju, pa skripta radi i kad se testing promeni. Paketi kojih nema se

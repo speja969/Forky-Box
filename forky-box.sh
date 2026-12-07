@@ -431,6 +431,13 @@ configure_mpd_system() {
 #  - ModemManager se gasi ako nema mobilnog modema (kablovski/Wi-Fi internet)
 configure_system_services() {
     step "Sistemski servisi (dbus-broker, ModemManager)"
+    # dbus-broker se instalira POSLEDNJI: do restarta i dalje radi stari dbus-daemon,
+    # pa svaki paket koji posle njega dođe izazove poruku "Job for dbus-broker.service
+    # failed". Ta poruka je tada bezopasna; ovako se pojavi samo jednom.
+    if ! pkg_installed dbus-broker; then
+        msg "Instaliram dbus-broker. Poruka 'Job for dbus-broker.service failed' je očekivana do restarta."
+        install_pkgs dbus-broker
+    fi
     if pkg_installed dbus-broker; then
         systemctl enable dbus-broker.service >/dev/null 2>&1 || true
         systemctl --global enable dbus-broker.service >/dev/null 2>&1 || true
