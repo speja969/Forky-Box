@@ -51,6 +51,7 @@ tint2
 picom|compton                       # compton je zamenjen picom-om
 feh
 azote|nitrogen                      # nitrogen je izbačen iz Debiana
+python3-xlib                        # Azote na X11 bez njega odmah izlazi (Debianov paket ga ne povlači)
 lxappearance
 arc-theme
 papirus-icon-theme

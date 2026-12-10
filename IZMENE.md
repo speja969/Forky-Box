@@ -105,6 +105,9 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   monitor). Ranije je feh crtao sliku samo za rezoluciju pri prijavi, pa se posle promene ista
   slika ponavljala kao pločice. Čuvar osluškuje RandR događaje preko xev-a (x11-utils, ~7 MB)
   i ponovo pokreće Azote/feh izbor. U meniju Settings je dodato **Restart wallpaper**.
+* **Azote se nije otvarao**: na X11 traži `python3-xlib` (za spisak monitora) i bez njega odmah
+  izlazi, a Debianov paket (Trixie 1.14.1, Forky 1.16.0) ga ne navodi ni u zavisnostima ni u
+  preporukama. Dodat je u `packages.list`.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.
