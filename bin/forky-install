@@ -39,7 +39,7 @@ installed() {
 
 # Podaci o stavci: LABEL, DESC, SCRIPT (iz scripts/), ROOT (sudo), URL, DEB, AFTER, VERB
 item() {
-    LABEL="" DESC="" SCRIPT="" ROOT=1 URL="" DEB="" AFTER="" VERB="Instalirati?"
+    LABEL="" DESC="" SCRIPT="" ROOT=1 URL="" DEB="" DEB_FILE="" AFTER="" VERB="Instalirati?"
     case "$1" in
         wps)
             LABEL="WPS Office"
@@ -141,6 +141,22 @@ open_terminal() {
     exec x-terminal-emulator -T "Install: ${LABEL}" -e "${run}"
 }
 
+# Najnoviji potpuno preuzet .deb (WPS, DeaDBeeF) u fascikli za preuzimanja.
+# Firefox dok preuzima napravi prazan fajl sa konačnim imenom i pored njega
+# IME.part, pa se prazni fajlovi i oni sa .part ne računaju.
+find_deb() {
+    local dl f
+    dl="$(xdg-user-dir DOWNLOAD 2>/dev/null)"
+    while IFS= read -r -d '' f; do
+        [[ -s ${f} && ! -e ${f}.part ]] || continue
+        printf '%s\n' "${f}"
+        return 0
+    done < <(find "${dl:-${HOME}/Downloads}" "${HOME}/Downloads" -maxdepth 1 -type f \
+                 -name "${DEB}" -printf '%T@ %p\0' 2>/dev/null \
+             | sort -zrn | sed -z 's/^[^ ]* //')
+    return 1
+}
+
 ask() {  # pitanje, podrazumevano d ili n
     local reply prompt='[D/n]'
     [[ $2 == n ]] && prompt='[d/N]'
@@ -168,20 +184,27 @@ run_item() {
         echo "${g}Već je instalirano.${n}"
         ask "Pokrenuti ponovo (ponovna instalacija ili ažuriranje)?" n || finish 0
     else
-        # .deb koji se preuzima ručno (WPS, DeaDBeeF)
+        # .deb koji se preuzima ručno (WPS, DeaDBeeF): sačekaj da se preuzme,
+        # pa pokaži tačno koji je fajl pronađen.
         if [[ -n ${DEB} ]]; then
-            local dl
-            dl="$(xdg-user-dir DOWNLOAD 2>/dev/null)"
-            if ! compgen -G "${dl:-${HOME}/Downloads}/${DEB}" >/dev/null \
-               && ! compgen -G "${HOME}/Downloads/${DEB}" >/dev/null; then
-                echo "${r}U ~/Downloads nema fajla ${DEB}.${n}"
+            local reply size
+            if ! DEB_FILE="$(find_deb)"; then
+                echo "${r}U ~/Downloads još nema preuzetog fajla ${DEB}.${n}"
                 echo "Preuzmi ga sa: ${b}${URL}${n}"
-                echo "pa ponovo izaberi ${LABEL} u meniju Install (dodatno)."
                 if ask "Otvoriti tu stranicu u pregledaču?" d; then
                     xdg-open "${URL}" >/dev/null 2>&1 &
                 fi
-                finish 1
+                until DEB_FILE="$(find_deb)"; do
+                    echo
+                    read -r -p "Kad se preuzimanje završi, pritisni Enter da proverim ponovo (q = izlaz): " reply \
+                        || finish 1
+                    [[ ${reply,,} == q* ]] && finish 1
+                    find_deb >/dev/null || echo "${r}Još nije preuzet${n} (ili se još preuzima)."
+                done
+                echo
             fi
+            size="$(numfmt --to=iec --suffix=B "$(stat -c %s -- "${DEB_FILE}")")"
+            echo "${g}Pronađen preuzet fajl:${n} ${DEB_FILE/#"${HOME}"/\~} (${size})"
         fi
         ask "${VERB}" d || finish 0
     fi
@@ -196,7 +219,7 @@ run_item() {
         echo "Pokreni ponovo instalaciju Forky-Box-a (sudo ./forky-box.sh) da se skripte postave."
         rc=1
     elif (( ROOT )); then
-        sudo bash "${SCRIPTS}/${SCRIPT}" || rc=$?
+        sudo bash "${SCRIPTS}/${SCRIPT}" ${DEB_FILE:+"${DEB_FILE}"} || rc=$?
     else
         bash "${SCRIPTS}/${SCRIPT}" || rc=$?
     fi

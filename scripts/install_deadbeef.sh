@@ -35,7 +35,13 @@ fi
 deb="$(readlink -f -- "${deb}")"
 
 step "Instalacija: $(basename -- "${deb}")"
-apt-get install -y "${deb}" || die "Instalacija DeaDBeeF-a nije uspela."
+# apt preuzima i lokalni .deb kao korisnik _apt, koji ne može da čita home fasciklu
+# ("couldn't be accessed by user '_apt'"): zato ide iz privremene fascikle.
+apt_tmp="$(mktemp -d)"
+chmod 755 "${apt_tmp}"
+install -m 644 -- "${deb}" "${apt_tmp}/"
+apt-get install -y "${apt_tmp}/$(basename -- "${deb}")" || { rm -rf -- "${apt_tmp}"; die "Instalacija DeaDBeeF-a nije uspela."; }
+rm -rf -- "${apt_tmp}"
 
 bin=""
 for b in /opt/deadbeef/bin/deadbeef /usr/bin/deadbeef; do
