@@ -22,6 +22,7 @@ virt="$(systemd-detect-virt --vm 2>/dev/null || true)"
 
 if vbox_ga_installed; then
     msg "Guest Additions su već instalirane."
+    vbox_add_user_to_group
     exit 0
 fi
 
@@ -53,6 +54,6 @@ if [[ -x /sbin/rcvboxadd ]]; then
 fi
 
 # Deljene fascikle (Settings → Shared Folders u VirtualBox-u)
-usermod -aG vboxsf "${TARGET_USER}" 2>/dev/null || true
+vbox_add_user_to_group || true
 
 msg "Guest Additions su instalirane. Restartuj mašinu: sudo reboot"

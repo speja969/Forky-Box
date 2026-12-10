@@ -180,6 +180,7 @@ ask_vbox_guest_additions() {
     [[ $(systemd-detect-virt --vm 2>/dev/null || true) == oracle ]] || return 0
     if vbox_ga_installed; then
         msg "VirtualBox: Guest Additions su već instalirane."
+        vbox_add_user_to_group || true
         return 0
     fi
     msg "Ovo je VirtualBox. Guest Additions (bolji miš, rezolucija, clipboard) instaliraju se sa CD-a."

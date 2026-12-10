@@ -334,6 +334,14 @@ vbox_ga_installed() {
     [[ -x /usr/sbin/VBoxService ]] || compgen -G '/opt/VBoxGuestAdditions-*' >/dev/null
 }
 
+# Deljene fascikle (/media/sf_*) su root:vboxsf 0770: korisnik mora biti u grupi vboxsf.
+# Grupu pravi instalacija Guest Additions; važi od sledeće prijave.
+vbox_add_user_to_group() {
+    getent group vboxsf >/dev/null || return 0
+    id -nG "${TARGET_USER}" | tr ' ' '\n' | grep -qx vboxsf && return 0
+    usermod -aG vboxsf "${TARGET_USER}" && msg "Korisnik ${TARGET_USER} dodat u grupu vboxsf (deljene fascikle, posle odjave/prijave)."
+}
+
 # Traži VBoxLinuxAdditions.run na ubačenom Guest Additions CD-u. Ako CD nije
 # montiran, montira ga (samo za čitanje) u zadati prazan direktorijum.
 # Ispisuje putanju do .run fajla; vraća 1 ako CD nije ubačen.
