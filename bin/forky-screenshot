@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# forky-screenshot — taster Print u Forky-Box-u
+#
+# Otvara prozor xfce4-screenshooter-a (kao u XFCE-u i na Lilidog-u):
+#   1. šta se snima: ceo ekran, aktivni prozor ili označeno područje
+#      (uz kašnjenje u sekundama i izbor da li se vidi kursor),
+#   2. šta se radi sa snimkom: sačuvaj, otvori u programu ili
+#      prilagođena radnja „Kopiraj u clipboard“ (xclip).
+#
+# Pri prvom pokretanju fascikla za snimke se podešava na <Slike>/Screenshots,
+# istu koju koristi screeny. Posle toga program pamti poslednju fasciklu.
+# Argumenti se prosleđuju xfce4-screenshooter-u (npr. -r, -w, -f).
+# Ako xfce4-screenshooter nije instaliran, snima ceo ekran preko screeny-ja.
+
+set -u
+
+if ! command -v xfce4-screenshooter >/dev/null 2>&1; then
+    exec screeny
+fi
+
+dir="$(xdg-user-dir PICTURES 2>/dev/null)"
+[[ -z ${dir} || ${dir} == "${HOME}" ]] && dir="${HOME}/Pictures"
+dir="${dir}/Screenshots"
+mkdir -p -- "${dir}"
+
+rc="${XDG_CONFIG_HOME:-${HOME}/.config}/xfce4/xfce4-screenshooter"
+if [[ ! -e ${rc} ]]; then
+    # Program očekuje URI (file:///...), sa kodiranim razmacima i ćirilicom.
+    uri="$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).as_uri())' "${dir}" 2>/dev/null)" \
+        || uri="file://${dir// /%20}"
+    mkdir -p -- "${rc%/*}"
+    printf 'screenshot_dir=%s\n' "${uri}" > "${rc}"
+fi
+
+exec xfce4-screenshooter "$@"

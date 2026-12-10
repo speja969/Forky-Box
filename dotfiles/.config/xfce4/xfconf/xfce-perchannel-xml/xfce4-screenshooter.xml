@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  xfce4-screenshooter (taster Print): prilagođena radnja "Kopiraj u clipboard".
+  Ugrađena opcija za clipboard se prikazuje samo kad radi menadžer clipboard-a,
+  a xclip čuva sliku i bez njega, dok se nešto drugo ne kopira.
+  imgur-custom-action-added sprečava da Trixie doda zastarelo "Host on Imgur".
+-->
+<channel name="xfce4-screenshooter" version="1.0">
+  <property name="imgur-custom-action-added" type="bool" value="true"/>
+  <property name="actions" type="empty">
+    <property name="actions" type="int" value="1"/>
+    <property name="action-0" type="empty">
+      <property name="name" type="string" value="Kopiraj u clipboard"/>
+      <property name="command" type="string" value="xclip -selection clipboard -target image/png -i %f"/>
+    </property>
+  </property>
+</channel>

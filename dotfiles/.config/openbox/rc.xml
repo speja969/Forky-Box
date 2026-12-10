@@ -474,10 +474,11 @@
         <command>pavucontrol</command>
       </action>
     </keybind>        
-    <!-- Take a screenshot, say "Cheeeese!" -->
+    <!-- Print: prozor za izbor (ceo ekran / aktivni prozor / područje), kao u XFCE-u.
+         Alt + Print i Ctrl + Print snimaju odmah, bez pitanja (screeny). -->
     <keybind key="Print">
       <action name="Execute">
-        <command>screeny</command>
+        <command>forky-screenshot</command>
       </action>
     </keybind>
     <!-- Keybindings for running dmenu -->

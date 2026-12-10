@@ -127,12 +127,18 @@ sudo apt install doublecmd-qt
 | `Win + c` | Double Commander | | `Alt + Num 5` | maksimizuj |
 | `Win + w` | Firefox ESR | | `Ctrl + Alt + ←/→` | prethodna/sledeća radna površina |
 | `Win + e` | Geany | | `Win + F1…F4` | radna površina 1–4 |
-| `Win + h` | htop | | `Print` | snimak ekrana |
-| `Win + n` | ncmpcpp | | `Alt + Print` | snimak aktivnog prozora |
-| `Win + v` | jačina zvuka (pavucontrol) | | `Ctrl + Print` | snimak označenog dela |
+| `Win + h` | htop | | `Print` | snimak ekrana, uz izbor (vidi ispod) |
+| `Win + n` | ncmpcpp | | `Alt + Print` | odmah snimi aktivni prozor |
+| `Win + v` | jačina zvuka (pavucontrol) | | `Ctrl + Print` | odmah snimi označeni deo |
 | `Alt + Shift` | US / srpska latinica / ćirilica | | `Ctrl + Alt + Backspace` | izlaz iz Openboxa |
 
 Multimedijalni tasteri (jačina zvuka, play/pauza, sledeća/prethodna) rade odmah.
+
+**Print** otvara prozor (xfce4-screenshooter, kao u XFCE-u i na Lilidog-u) u kome se bira šta se
+snima: **ceo ekran**, **aktivni prozor** ili **označeno područje**, uz kašnjenje i kursor. Posle
+toga se bira šta se radi sa snimkom: **sačuvaj**, **otvori u programu** ili prilagođena radnja
+**Kopiraj u clipboard**. `Alt + Print` i `Ctrl + Print` snimaju odmah, bez pitanja, i otvaraju
+snimak u nsxiv-u.
 
 Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 
@@ -155,7 +161,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Muzika | **mpd + ncmpcpp** | mpd se pokreće tek kad zatreba; vizualizator radi |
 | Video | VLC, mpv, **yt-dlp** | yt-dlp je zamena za youtube-dl |
 | Zvuk | **PipeWire**, pavucontrol, **pasystray** | zamena za pulseaudio i pnmixer |
-| Slike | **nsxiv**, Mirage, scrot | nsxiv je naslednik sxiv-a |
+| Slike | **nsxiv**, Mirage, scrot, xfce4-screenshooter | nsxiv je naslednik sxiv-a; xfce4-screenshooter je prozor za `Print` |
 | Sistem | htop, **hardinfo2**, **lm-sensors**, gnome-disks, Timeshift, BleachBit, Synaptic, gdebi | |
 | Info o sistemu | **debinfo** (pri otvaranju terminala), **fastfetch** | fastfetch je naslednik neofetch-a, za detaljniji pregled |
 | Mreža | NetworkManager + **network-manager-applet**, nmap, **bind9-dnsutils** | |
@@ -215,8 +221,8 @@ forky-box.sh          glavna instalaciona skripta
 packages.list         spisak paketa (po grupama)
 lib/common.sh         zajedničke funkcije
 bin/                  pomoćni programi -> /usr/local/bin
-                      (debinfo, screeny, forky-logout, forky-compositor,
-                       forky-appmenu, conky-session)
+                      (debinfo, screeny, forky-screenshot, forky-logout,
+                       forky-compositor, forky-appmenu, conky-session)
 dotfiles/             podešavanja -> home korisnika
 themes/Forky-Dark/    Openbox tema
 wallpapers/           pozadine -> /usr/share/backgrounds/forky-box

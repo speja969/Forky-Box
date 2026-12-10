@@ -127,6 +127,7 @@ fastfetch                           # detaljan pregled sistema (naslednik neofet
 pcmanfm-qt
 lxqt-sudo                           # "Otvori kao administrator" u PCManFM-Qt-u (lxsudo)
 qbittorrent
+xfce4-screenshooter                 # taster Print: prozor za izbor (bez libxfce4panel)
 
 # Microsoft fontovi (contrib). Instalacija prikazuje licencu koju treba prihvatiti.
 [ms_fontovi]
