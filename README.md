@@ -130,9 +130,12 @@ sudo apt install doublecmd-qt
 | `Win + h` | htop | | `Print` | snimak ekrana, uz izbor (vidi ispod) |
 | `Win + n` | ncmpcpp | | `Alt + Print` | odmah snimi aktivni prozor |
 | `Win + v` | jačina zvuka (pavucontrol) | | `Ctrl + Print` | odmah snimi označeni deo |
-| `Alt + Shift` | US / srpska latinica / ćirilica | | `Ctrl + Alt + Backspace` | izlaz iz Openboxa |
+| `Alt + Shift` | US / srpska latinica / ćirilica (oznaka u panelu) | | `Ctrl + Alt + Backspace` | izlaz iz Openboxa |
 
 Multimedijalni tasteri (jačina zvuka, play/pauza, sledeća/prethodna) rade odmah.
+
+U panelu, levo od sata, piše trenutni raspored tastature: **EN**, **LAT** ili **ĆIR**. Klik na
+oznaku prebacuje na sledeći raspored (desni klik i točkić nazad), a menja se i na `Alt + Shift`.
 
 **Print** otvara prozor (xfce4-screenshooter, kao u XFCE-u i na Lilidog-u) u kome se bira šta se
 snima: **ceo ekran**, **aktivni prozor** ili **označeno područje**, uz kašnjenje i kursor. Posle
@@ -222,8 +225,8 @@ packages.list         spisak paketa (po grupama)
 lib/common.sh         zajedničke funkcije
 bin/                  pomoćni programi -> /usr/local/bin
                       (debinfo, screeny, forky-screenshot, forky-wallpaper,
-                       forky-azote, forky-logout, forky-compositor,
-                       forky-appmenu, conky-session)
+                       forky-azote, forky-kbd, forky-logout,
+                       forky-compositor, forky-appmenu, conky-session)
 dotfiles/             podešavanja -> home korisnika
 themes/Forky-Dark/    Openbox tema
 wallpapers/           pozadine -> /usr/share/backgrounds/forky-box

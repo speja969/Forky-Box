@@ -1,0 +1,138 @@
+#!/usr/bin/python3 -IS
+"""forky-kbd — raspored tastature u tint2 panelu (EN / LAT / ĆIR)
+
+  forky-kbd          ispisuje trenutni raspored i svaku promenu (tint2 executor)
+  forky-kbd --next   prebacuje na sledeći raspored (klik na oznaku u panelu)
+  forky-kbd --prev   prebacuje na prethodni raspored (točkić miša)
+
+Rasporedi su oni iz setxkbmap-a (autostart: us, rs latinica, rs ćirilica);
+Alt+Shift i dalje radi. Oznaka se menja odmah, bez proveravanja u krug:
+X server javlja promenu (XKB događaj). Koristi samo python3 i libX11
+(~12 MB RAM; gxkb sa zastavama ~80 MB i ne razlikuje latinicu od ćirilice).
+"""
+
+import ctypes
+import sys
+
+XkbUseCoreKbd = 0x0100
+XkbStateNotify = 2
+XkbNamesNotify = 6
+XkbGroupStateMask = 1 << 4
+XkbGroupNamesMask = 1 << 12
+
+
+class XkbStateRec(ctypes.Structure):
+    _fields_ = [
+        ("group", ctypes.c_ubyte), ("locked_group", ctypes.c_ubyte),
+        ("base_group", ctypes.c_ushort), ("latched_group", ctypes.c_ushort),
+        ("mods", ctypes.c_ubyte), ("base_mods", ctypes.c_ubyte),
+        ("latched_mods", ctypes.c_ubyte), ("locked_mods", ctypes.c_ubyte),
+        ("compat_state", ctypes.c_ubyte), ("grab_mods", ctypes.c_ubyte),
+        ("compat_grab_mods", ctypes.c_ubyte), ("lookup_mods", ctypes.c_ubyte),
+        ("compat_lookup_mods", ctypes.c_ubyte), ("ptr_buttons", ctypes.c_ushort),
+    ]
+
+
+x11 = ctypes.CDLL("libX11.so.6")
+x11.XOpenDisplay.restype = ctypes.c_void_p
+x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+x11.XDefaultRootWindow.restype = ctypes.c_ulong
+x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+x11.XInternAtom.restype = ctypes.c_ulong
+x11.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+x11.XGetWindowProperty.argtypes = [
+    ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_long, ctypes.c_long,
+    ctypes.c_int, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong),
+    ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_ulong),
+    ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_void_p)]
+x11.XFree.argtypes = [ctypes.c_void_p]
+x11.XkbQueryExtension.argtypes = [ctypes.c_void_p] + [ctypes.POINTER(ctypes.c_int)] * 5
+x11.XkbGetState.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(XkbStateRec)]
+x11.XkbLockGroup.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint]
+x11.XkbSelectEventDetails.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint,
+                                      ctypes.c_ulong, ctypes.c_ulong]
+x11.XNextEvent.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+x11.XFlush.argtypes = [ctypes.c_void_p]
+
+
+def layouts(dpy):
+    """[(raspored, varijanta), ...] iz _XKB_RULES_NAMES (isto što i `setxkbmap -query`)."""
+    atom = x11.XInternAtom(dpy, b"_XKB_RULES_NAMES", 1)
+    if not atom:
+        return []
+    typ, fmt = ctypes.c_ulong(), ctypes.c_int()
+    count, after, data = ctypes.c_ulong(), ctypes.c_ulong(), ctypes.c_void_p()
+    if x11.XGetWindowProperty(dpy, x11.XDefaultRootWindow(dpy), atom, 0, 1024, 0,
+                              31, ctypes.byref(typ), ctypes.byref(fmt), ctypes.byref(count),
+                              ctypes.byref(after), ctypes.byref(data)) != 0 or not data:
+        return []
+    raw = ctypes.string_at(data, count.value)
+    x11.XFree(data)
+    # rules, model, layout, variant, options — odvojeni nulom
+    fields = raw.decode(errors="replace").split("\0") + [""] * 5
+    names = fields[2].split(",")
+    variants = fields[3].split(",") + [""] * len(names)
+    return [(n.strip(), v.strip()) for n, v in zip(names, variants) if n.strip()]
+
+
+def label(layout, variant):
+    if layout in ("us", "gb"):
+        return "EN"
+    if layout in ("rs", "ba", "me", "hr", "si"):
+        if layout == "rs" and "latin" not in variant:
+            return "ĆIR"
+        return "LAT" if layout == "rs" else layout.upper()
+    return layout.upper()[:3]
+
+
+def open_display():
+    dpy = x11.XOpenDisplay(None)
+    if not dpy:
+        sys.exit("forky-kbd: nema X ekrana")
+    n = [ctypes.c_int() for _ in range(5)]
+    if not x11.XkbQueryExtension(dpy, *[ctypes.byref(i) for i in n]):
+        sys.exit("forky-kbd: X server nema XKB")
+    return dpy
+
+
+def current_group(dpy):
+    state = XkbStateRec()
+    x11.XkbGetState(dpy, XkbUseCoreKbd, ctypes.byref(state))
+    return state.group
+
+
+def switch(step):
+    dpy = open_display()
+    count = max(len(layouts(dpy)), 1)
+    x11.XkbLockGroup(dpy, XkbUseCoreKbd, (current_group(dpy) + step) % count)
+    x11.XFlush(dpy)
+
+
+def watch():
+    dpy = open_display()
+    x11.XkbSelectEventDetails(dpy, XkbUseCoreKbd, XkbStateNotify,
+                              XkbGroupStateMask, XkbGroupStateMask)
+    x11.XkbSelectEventDetails(dpy, XkbUseCoreKbd, XkbNamesNotify,
+                              XkbGroupNamesMask, XkbGroupNamesMask)
+    event = ctypes.create_string_buffer(256)  # XEvent je 192 bajta
+    shown = None
+    while True:
+        lay = layouts(dpy)
+        group = current_group(dpy)
+        text = label(*lay[group]) if group < len(lay) else f"G{group + 1}"
+        if text != shown:
+            print(text, flush=True)
+            shown = text
+        x11.XNextEvent(dpy, event)  # čeka sledeću promenu
+
+
+if __name__ == "__main__":
+    arg = sys.argv[1] if len(sys.argv) > 1 else ""
+    if arg == "--next":
+        switch(1)
+    elif arg == "--prev":
+        switch(-1)
+    elif arg == "":
+        watch()
+    else:
+        sys.exit("Upotreba: forky-kbd [--next|--prev]")

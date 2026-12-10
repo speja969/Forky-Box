@@ -117,6 +117,10 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   pseudo-providan, a tamni sloj crta Lua/cairo, pa izgleda isto sa kompozitorom i bez njega.
   Zato je `conky-all` umesto `conky-std` (oko 4 MB više RAM-a).
   Slova imaju tanku crnu senku, da na svetlim pozadinama ne izgledaju isprano.
+* **Raspored tastature u panelu** (`forky-kbd`, tint2 executor): EN / LAT / ĆIR, klik menja
+  raspored. U Bullseye_Box-u je indikator (fbxkb sa `rs.png`) bio zakomentarisan, a fbxkb više ne
+  postoji. Naslednik gxkb prikazuje zastave (latinica i ćirilica imaju istu) i troši ~80 MB;
+  forky-kbd ~11 MB, samo python3 + libX11, a oznaku menja čim X javi promenu (bez proveravanja u krug).
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.
