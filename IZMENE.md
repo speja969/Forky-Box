@@ -59,7 +59,7 @@ Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je
 | pm-utils | systemd (`systemctl suspend/hibernate`) | zastareo |
 | resolvconf | (uklonjen) | sukobljava se sa NetworkManager-om |
 | doublecmd-common | **doublecmd-qt6** iz upstream repoa | izbačen iz Forky-ja (GTK2); sam `-common` nije imao program |
-| conky | conky-std | `conky` je sada samo izvorni paket |
+| conky | **conky-all** | `conky` je sada samo izvorni paket; conky-all zbog polutransparentne pozadine (cairo) |
 | obmenu-generator, obamenu | **forky-appmenu** | nije u Debianu |
 | dt-dark-theme (git) | **Forky-Dark** (u repou) | DT repo je arhiviran; i dalje je dostupan kao opcija |
 
