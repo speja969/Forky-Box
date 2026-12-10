@@ -25,13 +25,9 @@ setxkbmap -layout us,rs,rs -variant ,latin, -option '' -option grp:alt_shift_tog
 numlockx on
 
 # Pozadina: ono što je izabrano u Azote-u, pa feh, pa podrazumevana slika.
-if [ -x "$HOME/.azotebg" ]; then
-    "$HOME/.azotebg" &
-elif [ -x "$HOME/.fehbg" ]; then
-    "$HOME/.fehbg" &
-else
-    feh --no-fehbg --bg-fill "@WALLPAPER@" &
-fi
+# forky-wallpaper je ponovo postavlja posle svake promene rezolucije
+# (prozor VirtualBox-a, ARandR, drugi monitor). Ručno: Settings → Restart wallpaper.
+forky-wallpaper --watch &
 
 # Kompozitor (picom; glx ili xrender zavisno od grafičke)
 forky-compositor &

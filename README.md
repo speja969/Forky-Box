@@ -153,7 +153,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Kompozitor | **picom** | zamena za compton, sam bira glx ili xrender |
 | Prijava | LightDM + GTK greeter | Arc-Dark, Papirus-Dark, pozadina |
 | Teme | Arc-Dark, Papirus-Dark, Numix | Qt programi prate GTK temu |
-| Pozadina | **Azote** + feh | zamena za nitrogen |
+| Pozadina | **Azote** + feh | zamena za nitrogen; Settings → Wallpaper (Azote). Posle promene rezolucije pozadina se sama prilagodi (forky-wallpaper), ručno: Settings → Restart wallpaper |
 | Terminal | **Terminator** (podrazumevani), urxvt | Dracula boje, JetBrains Mono |
 | Fajlovi | PCManFM-Qt, Double Commander, ranger | desni klik: **Otvori kao administrator**, **Uredi kao administrator** |
 | Editori | Geany (+ šeme boja), Mousepad, micro | |
@@ -221,8 +221,9 @@ forky-box.sh          glavna instalaciona skripta
 packages.list         spisak paketa (po grupama)
 lib/common.sh         zajedničke funkcije
 bin/                  pomoćni programi -> /usr/local/bin
-                      (debinfo, screeny, forky-screenshot, forky-logout,
-                       forky-compositor, forky-appmenu, conky-session)
+                      (debinfo, screeny, forky-screenshot, forky-wallpaper,
+                       forky-logout, forky-compositor, forky-appmenu,
+                       conky-session)
 dotfiles/             podešavanja -> home korisnika
 themes/Forky-Dark/    Openbox tema
 wallpapers/           pozadine -> /usr/share/backgrounds/forky-box

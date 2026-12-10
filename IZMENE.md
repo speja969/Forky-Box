@@ -101,6 +101,10 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   XFCE-u i na Lilidog-u (xfce4-screenshooter, bez preporučenih paketa). Dodata je radnja
   **Kopiraj u clipboard** preko xclip-a, jer ugrađena opcija radi samo uz menadžer clipboard-a.
   Ranije je Print odmah snimao ceo ekran (scrot); `Alt + Print` i `Ctrl + Print` i dalje snimaju odmah.
+* **forky-wallpaper**: pozadina prati promenu rezolucije (prozor VirtualBox-a, ARandR, drugi
+  monitor). Ranije je feh crtao sliku samo za rezoluciju pri prijavi, pa se posle promene ista
+  slika ponavljala kao pločice. Čuvar osluškuje RandR događaje preko xev-a (x11-utils, ~7 MB)
+  i ponovo pokreće Azote/feh izbor. U meniju Settings je dodato **Restart wallpaper**.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.

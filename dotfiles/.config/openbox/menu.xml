@@ -24,6 +24,7 @@
 		<item label="Compositor on"><action name="Execute"><command>forky-compositor --force</command></action></item>
 		<item label="Compositor off"><action name="Execute"><command>forky-compositor --stop</command></action></item>
 		<item label="Restart conky"><action name="Execute"><command>conky-session restart</command></action></item>
+		<item label="Restart wallpaper"><action name="Execute"><command>forky-wallpaper</command></action></item>
 		<item label="Reconfigure Openbox"><action name="Reconfigure"/></item>
 	</menu>
 

@@ -23,7 +23,7 @@ FB_DIR="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)"
 source "${FB_DIR}/lib/common.sh"
 
 PKG_LIST="${FB_DIR}/packages.list"
-DEFAULT_WALLPAPER="/usr/share/backgrounds/forky-box/pixabay/bridge-2936500_1920.jpg"
+DEFAULT_WALLPAPER="/usr/share/backgrounds/forky-box/pixabay/bridge-2936500_1920.jpg"   # isto i u bin/forky-wallpaper
 LIGHTDM_WALLPAPER="/usr/share/backgrounds/forky-box/debian/lightdm_login.jpg"
 
 OPT_OFFICE=""

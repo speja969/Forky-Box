@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# forky-wallpaper — postavlja pozadinu i prati promenu rezolucije (Forky-Box)
+#
+#   forky-wallpaper           ponovo postavi pozadinu (Settings → Restart wallpaper)
+#   forky-wallpaper --watch   postavi pozadinu, pa je postavljaj ponovo posle svake
+#                             promene rezolucije (pokreće ga autostart)
+#
+# Pozadina: ono što je izabrano u Azote-u (~/.azotebg), pa feh (~/.fehbg),
+# pa podrazumevana slika Forky-Box-a.
+#
+# feh pravi sliku tačno za trenutnu veličinu ekrana. Kad se rezolucija promeni
+# (prozor VirtualBox-a, ARandR, drugi monitor), X server samo ponavlja staru
+# sliku kao pločice. Promenu javlja X server (RandR događaj); osluškuje se
+# xev-om iz x11-utils, pa ne treba nijedan dodatni paket.
+
+set -u
+
+# Isto kao DEFAULT_WALLPAPER u forky-box.sh
+DEFAULT="/usr/share/backgrounds/forky-box/pixabay/bridge-2936500_1920.jpg"
+
+apply() {
+    if [[ -x ${HOME}/.azotebg ]]; then
+        "${HOME}/.azotebg"
+    elif [[ -x ${HOME}/.fehbg ]]; then
+        "${HOME}/.fehbg"
+    elif [[ -r ${DEFAULT} ]]; then
+        feh --no-fehbg --bg-fill "${DEFAULT}"
+    fi
+}
+
+watch() {
+    # Samo jedan čuvar po ekranu (npr. ako se autostart pokrene dvaput).
+    local lock="${XDG_RUNTIME_DIR:-/tmp}/forky-wallpaper${DISPLAY//[^0-9.]/_}.lock"
+    exec 9>"${lock}"
+    flock -n 9 || exit 0
+
+    apply
+    command -v xev >/dev/null 2>&1 || exit 0
+
+    local line
+    while IFS= read -r line; do
+        [[ ${line} == RRScreenChangeNotify* ]] || continue
+        # Jedna promena (ili vučenje ivice prozora VirtualBox-a) šalje niz
+        # događaja: sačekaj sekundu mira, pa postavi pozadinu jednom.
+        while IFS= read -r -t 1 line; do :; done
+        apply
+    done < <(stdbuf -oL xev -root -event randr 2>/dev/null)
+    # xev se završi kad se X zatvori (odjava), a sa njim i ova petlja.
+}
+
+case "${1:-}" in
+    --watch) watch ;;
+    "")      apply ;;
+    *)       echo "Upotreba: forky-wallpaper [--watch]" >&2; exit 2 ;;
+esac
