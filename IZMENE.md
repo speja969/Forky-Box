@@ -141,6 +141,7 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   `/usr/local/share/forky-box`. Logika firewall-a je premeštena u `scripts/setup_firewall.sh`.
 * **DeaDBeeF** (muzički plejer): `scripts/install_deadbeef.sh` iz `.deb`-a u `~/Downloads`, pitanje pri
   instalaciji kad je `.deb` preuzet; **`/opt/*/bin` u PATH-u** (Openbox `environment` i `.bashrc`).
+  Izlaz zvuka se postavlja na PipeWire (DeaDBeeF sam bira ALSA), jednom, pa ručni izbor ostaje.
 * **ncmpcpp: Q (Shift+q) gasi sve** — zaustavi muziku, zatvori ncmpcpp i ugasi mpd (q samo
   zatvara ncmpcpp, a muzika svira dalje). mpd se ponovo pokreće sam, plejlista ostaje.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).

@@ -228,7 +228,9 @@ Klik na stavku otvara prozor sa objašnjenjem, pita za potvrdu i traži lozinku.
 `.deb` u `~/Downloads` (prozor nudi da otvori stranicu za preuzimanje), pa se izabere stavka u
 meniju. Ako je `.deb` već preuzet kad pokreneš `forky-box.sh`, skripta pita da ga instalira odmah.
 DeaDBeeF se instalira u `/opt/deadbeef`; Forky-Box svaku fasciklu `/opt/<program>/bin` dodaje u
-PATH, pa radi i komanda `deadbeef`.
+PATH, pa radi i komanda `deadbeef`. Zvuk ide preko PipeWire-a, kao i ostatak sistema (DeaDBeeF sam
+bira ALSA); drugi izlaz se bira u Edit → Preferences → Sound i taj izbor ostaje i posle ponovne
+instalacije.
 
 Meni koristi iste skripte kao instalacija, iz `/usr/local/share/forky-box` (radi i kad se
 `~/Forky-Box` obriše). Iste skripte mogu da se pokrenu i ručno, iz fascikle Forky-Box-a:

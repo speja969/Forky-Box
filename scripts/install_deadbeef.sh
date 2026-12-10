@@ -70,4 +70,31 @@ EOF
     msg "Dodata stavka u meni: /usr/local/share/applications/deadbeef.desktop"
 fi
 
+# Zvuk preko PipeWire-a, kao ostatak sistema. DeaDBeeF sam bira ALSA i to upiše
+# u config pri prvom pokretanju ("output_plugin alsa"), pa se menja i taj red,
+# ali samo jednom (oznaka .forky-box-output): kasniji ručni izbor u
+# Edit → Preferences → Sound ostaje.
+set_pipewire_output() {
+    local dir="${TARGET_HOME}/.config/deadbeef"
+    local conf="${dir}/config" mark="${dir}/.forky-box-output" cur
+    [[ -e /opt/deadbeef/lib/deadbeef/ddb_out_pw.so && ! -e ${mark} ]] || return 0
+    cur="$(sed -n 's/^output_plugin[[:space:]]\+//p' "${conf}" 2>/dev/null | tail -n 1)"
+    [[ -z ${cur} || ${cur} == alsa ]] || return 0
+    if pgrep -u "${TARGET_USER}" -x deadbeef >/dev/null 2>&1; then
+        # Otvoren DeaDBeeF bi pri izlazu prepisao config.
+        warn "DeaDBeeF je otvoren: za zvuk preko PipeWire-a izaberi Edit → Preferences → Sound → PipeWire output plugin."
+        return 0
+    fi
+    user_mkdir "${dir}"
+    if [[ -n ${cur} ]]; then
+        as_user sed -i 's/^output_plugin[[:space:]].*/output_plugin PipeWire output plugin/' "${conf}"
+    else
+        # shellcheck disable=SC2016  # $1 se širi u sh -c, ne ovde
+        as_user sh -c 'echo "output_plugin PipeWire output plugin" >> "$1"' sh "${conf}"
+    fi
+    as_user touch "${mark}"
+    msg "Zvuk: PipeWire (menja se u Edit → Preferences → Sound)."
+}
+set_pipewire_output
+
 msg "DeaDBeeF je instaliran: meni Applications, ili komanda deadbeef (u novom terminalu)."
