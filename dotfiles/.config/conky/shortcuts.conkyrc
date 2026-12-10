@@ -29,7 +29,10 @@ conky.config = {
 	minimum_width = 240, minimum_height = 200,
 	maximum_width = 290,
 	border_inner_margin = 10,
-	draw_shades = false,
+	-- Tanka crna senka ispod slova: slova su uvek pune boje, ali bez senke na
+	-- svetlim pozadinama (siva podloga) izgledaju isprano.
+	draw_shades = true,
+	default_shade_color = '000000',
 	draw_borders = false,
 	draw_graph_borders = false,
 	draw_outline = false,

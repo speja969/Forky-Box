@@ -116,6 +116,7 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   kompozitora (ARGB), pa je bez picom-a (u VirtualBox-u) pozadina bila potpuno crna. Sada je conky
   pseudo-providan, a tamni sloj crta Lua/cairo, pa izgleda isto sa kompozitorom i bez njega.
   Zato je `conky-all` umesto `conky-std` (oko 4 MB više RAM-a).
+  Slova imaju tanku crnu senku, da na svetlim pozadinama ne izgledaju isprano.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.
