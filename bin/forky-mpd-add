@@ -35,6 +35,7 @@ show_ncmpcpp() {
 }
 
 notify() {  # naslov, tekst, [ikonica]
+    [[ -t 2 ]] && printf '%s: %s\n' "$1" "$2" >&2   # pokrenuto iz terminala
     if command -v notify-send >/dev/null 2>&1; then
         notify-send -a ncmpcpp -i "${3:-audio-x-generic}" "$1" "$2"
     else
@@ -66,45 +67,77 @@ music="${music/#\~/${HOME}}"
 # Vrste fajlova koje mpd pušta (po nastavku)
 audio_re='.*\.(mp3|flac|ogg|oga|opus|m4a|m4b|aac|wav|wv|ape|mpc|wma|aif|aiff|alac|dsf|dff|mka|spx|tta|mp2)$'
 
+# Zapis poslednjeg pokretanja, za traženje greške: ~/.cache/forky-mpd-add.log
+log="${XDG_CACHE_HOME:-${HOME}/.cache}/forky-mpd-add.log"
+mkdir -p -- "${log%/*}" 2>/dev/null
+{
+    echo "== $(date '+%F %T') forky-mpd-add (${mode})"
+    echo "MPD_HOST=${MPD_HOST}  music_directory=${music:-?}"
+} > "${log}" 2>/dev/null || log=/dev/null
+
+errs="$(mktemp)"
+trap 'rm -f -- "${errs}"' EXIT
+
+# Pesme jedne fascikle (ili jedan fajl) kao file:// — radi samo preko socket-a.
+add_files() {
+    local p="$1" n
+    local -a files=()
+    if [[ -d ${p} ]]; then
+        mapfile -d '' files < <(find "${p}" -type f -regextype posix-extended \
+                                    -iregex "${audio_re}" -print0 | sort -zV)
+    else
+        files=("${p}")
+    fi
+    n=${#files[@]}
+    echo "  file://: ${n} pesama" >> "${log}"
+    (( n )) || { found_none=$((found_none + 1)); return 1; }
+    if [[ ${MPD_HOST} != /* ]]; then
+        echo "nema lokalnog socket-a mpd-a (${sock}); pesme van fascikle sa muzikom ne mogu da se dodaju" >> "${errs}"
+        return 1
+    fi
+    printf 'file://%s\n' "${files[@]}" | mpc -q add 2>> "${errs}"
+}
+
 before="$(mpc playlist | wc -l)"
 if [[ ${mode} == play ]]; then
     mpc -q clear
     before=0
 fi
 
-failed=0
+failed=0 found_none=0
 for arg in "$@"; do
-    path="$(realpath -e -- "${arg}" 2>/dev/null)" || { failed=$((failed + 1)); continue; }
+    echo "- ${arg}" >> "${log}"
+    path="$(realpath -e -- "${arg}" 2>/dev/null)" || {
+        echo "ne postoji: ${arg}" >> "${errs}"; failed=$((failed + 1)); continue; }
 
     if [[ -n ${music} && ( ${path} == "${music}" || ${path} == "${music}"/* ) ]]; then
         # U fascikli sa muzikom: mpd dodaje iz baze (fascikle sa podfasciklama).
         rel="${path#"${music}"}"; rel="${rel#/}"
         [[ -z ${rel} ]] && rel=/
-        if ! mpc -q add "${rel}" 2>/dev/null; then
-            # Tek kopirano, još nije u bazi: osveži taj deo, pa probaj ponovo.
-            mpc -q update --wait "${rel}" >/dev/null 2>&1
-            mpc -q add "${rel}" 2>/dev/null || failed=$((failed + 1))
+        echo "  iz baze: ${rel}" >> "${log}"
+        if ! mpc -q add "${rel}" 2>> "${errs}"; then
+            # Tek kopirano, još nije u bazi: osveži taj deo, pa probaj ponovo,
+            # a ako ni to ne uspe, dodaj pesme direktno kao fajlove.
+            mpc -q update --wait "${rel}" >/dev/null 2>> "${errs}"
+            mpc -q add "${rel}" 2>> "${errs}" || add_files "${path}" || failed=$((failed + 1))
         fi
-    elif [[ ${MPD_HOST} == /* ]]; then
-        # Van fascikle sa muzikom: svaka pesma posebno, kao file://
-        if [[ -d ${path} ]]; then
-            find "${path}" -type f -regextype posix-extended -iregex "${audio_re}" -print0 \
-                | sort -zV
-        else
-            printf '%s\0' "${path}"
-        fi | while IFS= read -r -d '' f; do
-            printf 'file://%s\n' "${f}"
-        done | mpc -q add 2>/dev/null || failed=$((failed + 1))
     else
-        failed=$((failed + 1))
+        add_files "${path}" || failed=$((failed + 1))
     fi
 done
 
 after="$(mpc playlist | wc -l)"
 added=$(( after - before ))
 
+{ echo "dodato: ${added}, neuspelih stavki: ${failed}"; sed 's/^/greška: /' "${errs}"; } >> "${log}"
+first_err="$(grep -v '^[[:space:]]*$' "${errs}" | head -n 1 | cut -c1-160)"
+
 if (( added <= 0 )); then
-    notify "ncmpcpp" "Nije dodata nijedna pesma (nema muzike koju mpd ume da pusti)." dialog-warning
+    if [[ -n ${first_err} ]]; then
+        notify "ncmpcpp" "Nije dodata nijedna pesma. mpd kaže: ${first_err} (vidi ~/.cache/forky-mpd-add.log)" dialog-warning
+    else
+        notify "ncmpcpp" "Nije dodata nijedna pesma: nema mp3/flac/ogg... fajlova koje mpd ume da pusti." dialog-warning
+    fi
     exit 1
 fi
 
