@@ -133,7 +133,8 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   ranije je jedna loša pesma zaustavljala celu fasciklu.
 * **Firewall (ufw)**: pitanje na početku instalacije (podrazumevano da; `--no-firewall`). Dolazne
   veze zabranjene, odlazne dozvoljene, SSH dozvoljen sa `ufw limit` (port iz `sshd -T`, ili iz
-  `sshd_config` kad ssh ne radi). Settings → Firewall (ufw status) prikazuje stanje i komande.
+  `sshd_config` kad ssh ne radi). Settings → Firewall (status) prikazuje trenutno stanje, a
+  Settings → Firewall (opcije) objašnjava komande (`komanda --> šta radi`).
 * **ncmpcpp: Q (Shift+q) gasi sve** — zaustavi muziku, zatvori ncmpcpp i ugasi mpd (q samo
   zatvara ncmpcpp, a muzika svira dalje). mpd se ponovo pokreće sam, plejlista ostaje.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).

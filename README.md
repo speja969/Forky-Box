@@ -204,8 +204,10 @@ Skripta na početku pita da li da uključi firewall (podrazumevano: da). Podeša
   novih veza za 30 sekundi sa iste adrese. Port se čita iz podešavanja SSH servera;
 - veze unutar računara (npr. ncmpcpp → mpd) i otkrivanje uređaja u mreži (mDNS) rade.
 
-Stanje i najčešće komande: **Settings → Firewall (ufw status)**, ili `sudo ufw status verbose`.
-Port se otvara sa `sudo ufw allow 8080/tcp`, a firewall se isključuje sa `sudo ufw disable`.
+- **Settings → Firewall (status)**: trenutno stanje ovog računara (uključen ili isključen, šta važi
+  za dolazne i odlazne veze, aktivna pravila). Traži lozinku.
+- **Settings → Firewall (opcije)**: objašnjenje komandi, u obliku `komanda --> šta radi`
+  (otvaranje porta, brisanje pravila, SSH samo iz kućne mreže, vraćanje na početno stanje...).
 
 ---
 
@@ -249,8 +251,9 @@ lib/common.sh         zajedničke funkcije
 bin/                  pomoćni programi -> /usr/local/bin
                       (debinfo, screeny, forky-screenshot, forky-wallpaper,
                        forky-azote, forky-kbd, forky-ncmpcpp-help,
-                       forky-mpd-add, forky-firewall, forky-logout,
-                       forky-compositor, forky-appmenu, conky-session)
+                       forky-mpd-add, forky-firewall, forky-firewall-opcije,
+                       forky-logout, forky-compositor, forky-appmenu,
+                       conky-session)
 dotfiles/             podešavanja -> home korisnika
 themes/Forky-Dark/    Openbox tema
 wallpapers/           pozadine -> /usr/share/backgrounds/forky-box

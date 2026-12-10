@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# forky-firewall-opcije — objašnjenje ufw komandi          (Settings → Firewall (opcije))
+#
+# Samo legenda: ništa ne pokreće i ne traži lozinku. Trenutno stanje
+# firewall-a prikazuje forky-firewall (Settings → Firewall (status)).
+# Svaki red je "komanda --> opis"; "# " počinje naslov odeljka.
+
+set -u
+
+if [[ ! -t 1 ]]; then
+    exec x-terminal-emulator -T "Firewall (opcije)" -e forky-firewall-opcije
+fi
+
+legend() {
+cat <<'EOF'
+# Forky-Box podešavanje (tako je posle instalacije)
+Dolazne veze --> zabranjene: spolja niko ne može da se poveže na ovaj računar, osim na ono što je pravilom dozvoljeno
+Odlazne veze --> dozvoljene: web, ažuriranja, torrenti i sve što računar sam započne radi normalno
+SSH --> dozvoljen, uz zaštitu od pogađanja lozinke (najviše 6 novih veza za 30 sekundi sa iste adrese)
+Trenutno stanje --> Settings → Firewall (status)
+
+# Instalacija, uključivanje i isključivanje
+Ako ufw nije instaliran --> sudo apt install ufw
+sudo ufw enable --> uključuje firewall; ostaje uključen i posle restarta
+sudo ufw disable --> isključuje firewall (ništa se ne blokira); pravila ostaju sačuvana za sledeće uključivanje
+sudo ufw reload --> ponovo učitava pravila, npr. posle ručne izmene fajlova u /etc/ufw
+
+# Pregled stanja i pravila
+sudo ufw status --> da li je firewall uključen i koja pravila trenutno važe
+sudo ufw status verbose --> isto, plus podrazumevano ponašanje za dolazne i odlazne veze i nivo beleženja
+sudo ufw status numbered --> spisak pravila sa rednim brojevima; broj je potreban za brisanje pravila (sudo ufw delete BROJ)
+sudo ufw app list --> programi za koje postoje gotova pravila (npr. OpenSSH), da ne moraš da znaš port
+
+# Otvaranje i zatvaranje portova
+sudo ufw allow 8080/tcp --> otvara TCP port 8080 za dolazne veze (npr. za neki servis koji pokrećeš)
+sudo ufw allow 51413 --> otvara port 51413 i za TCP i za UDP (npr. port torrent programa)
+sudo ufw deny 8080/tcp --> izričito zabranjuje dolazne veze na port 8080
+sudo ufw delete allow 8080/tcp --> briše pravilo, napisano istim rečima kao kad je dodato
+sudo ufw delete BROJ --> briše pravilo pod tim brojem (BROJ iz "sudo ufw status numbered"); pre brisanja pita za potvrdu
+
+# SSH (pristup ovom računaru preko mreže)
+sudo ufw limit ssh --> dozvoljava SSH (port 22) uz zaštitu od pogađanja lozinke; za SSH server dodat posle instalacije
+sudo ufw delete limit 22/tcp --> briše pravilo koje dozvoljava SSH sa bilo koje adrese
+sudo ufw limit from 192.168.0.0/16 to any port 22 proto tcp --> dozvoljava SSH samo iz kućne mreže (adrese 192.168.x.x); koristi se posle prethodne komande
+
+# Pravila za određeni računar ili adresu
+sudo ufw allow from 192.168.1.50 --> dozvoljava sve dolazne veze sa jednog računara u mreži (npr. tvog drugog PC-a)
+sudo ufw insert 1 deny from 203.0.113.7 --> blokira sve veze sa te adrese; "insert 1" ga stavlja na vrh, jer važi prvo pravilo koje odgovara
+
+# Beleženje odbijenih veza
+sudo ufw logging low --> beleži odbijene veze, umereno (podrazumevano); off isključuje beleženje, medium i high beleže više
+sudo journalctl -k | grep "UFW BLOCK" --> prikazuje zabeležene odbijene pokušaje povezivanja
+
+# Vraćanje na početno stanje
+sudo ufw reset --> briše SVA pravila i isključuje firewall (stara pravila se čuvaju kao rezervna kopija u /etc/ufw)
+sudo ufw default deny incoming --> zabranjuje sve dolazne veze, osim onih koje pravila dozvole (Forky-Box podešavanje, 1/4)
+sudo ufw default allow outgoing --> dozvoljava sve odlazne veze (Forky-Box podešavanje, 2/4)
+sudo ufw limit ssh --> dozvoljava SSH uz zaštitu (Forky-Box podešavanje, 3/4)
+sudo ufw enable --> uključuje firewall (Forky-Box podešavanje, 4/4)
+EOF
+}
+
+b=$'\e[1m' y=$'\e[1;33m' d=$'\e[2m' n=$'\e[0m'
+
+# Širina prozora (pre less-a, dok je izlaz još terminal)
+cols="$(stty size < /dev/tty 2>/dev/null | cut -d' ' -f2)"
+[[ ${cols} =~ ^[0-9]+$ ]] || cols=80
+(( cols > 110 )) && cols=110
+cw=30                       # širina kolone sa komandom
+dw=$(( cols - cw - 9 ))     # širina opisa
+(( dw < 30 )) && dw=30
+
+render() {
+    printf '%sFirewall (ufw) — objašnjenje komandi%s\n' "${y}" "${n}"
+    printf 'Komande se kucaju u terminalu. Strelice/PgUp/PgDn listaju, q zatvara.\n'
+    local line cmd desc word cur
+    local -a words wrapped
+    while IFS= read -r line; do
+        if [[ ${line} == "# "* ]]; then
+            printf '\n%s%s%s\n' "${y}" "${line#\# }" "${n}"
+            continue
+        fi
+        [[ ${line} == *" --> "* ]] || continue
+        cmd="${line%% --> *}"
+        desc="${line#* --> }"
+
+        # Prelamanje opisa na širinu kolone (broje se slova, ne bajtovi)
+        read -r -a words <<< "${desc}"
+        wrapped=() cur=""
+        for word in "${words[@]}"; do
+            if [[ -n ${cur} ]] && (( ${#cur} + 1 + ${#word} > dw )); then
+                wrapped+=("${cur}"); cur="${word}"
+            else
+                cur="${cur:+${cur} }${word}"
+            fi
+        done
+        wrapped+=("${cur}")
+
+        if (( ${#cmd} > cw )); then
+            printf '  %s%s%s\n' "${b}" "${cmd}" "${n}"
+            printf '  %*s %s-->%s %s\n' "${cw}" "" "${d}" "${n}" "${wrapped[0]}"
+        else
+            printf '  %s%s%s%*s %s-->%s %s\n' "${b}" "${cmd}" "${n}" \
+                "$(( cw - ${#cmd} ))" "" "${d}" "${n}" "${wrapped[0]}"
+        fi
+        for line in "${wrapped[@]:1}"; do
+            printf '  %*s     %s\n' "${cw}" "" "${line}"
+        done
+    done < <(legend)
+    printf '\n'
+}
+
+render | LESSCHARSET=utf-8 less -R -P ' Firewall (opcije) — strelice / PgUp / PgDn listaju, q zatvara '

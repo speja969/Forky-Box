@@ -1,39 +1,78 @@
 #!/usr/bin/env bash
-# forky-firewall — stanje firewall-a (ufw) i najčešće komande (Settings → Firewall)
+# forky-firewall — trenutno stanje firewall-a (ufw)       (Settings → Firewall (status))
 #
-# Iz menija otvara prozor terminala; za stanje firewall-a ufw traži sudo lozinku.
+# Prikazuje samo stanje ovog računara u ovom trenutku. Objašnjenje komandi je
+# posebno: forky-firewall-opcije (Settings → Firewall (opcije)).
+# Iz menija otvara prozor terminala; ufw za stanje traži sudo lozinku.
 
 set -u
 
 if [[ ! -t 1 ]]; then
-    exec x-terminal-emulator -T "Firewall (ufw)" -e forky-firewall
+    exec x-terminal-emulator -T "Firewall (status)" -e forky-firewall
 fi
 
-b=$'\e[1m' y=$'\e[1;33m' n=$'\e[0m'
+b=$'\e[1m' y=$'\e[1;33m' g=$'\e[1;32m' r=$'\e[1;31m' n=$'\e[0m'
 
-echo "${y}Firewall (ufw)${n} — za prikaz stanja potrebna je tvoja lozinka (sudo)."
+finish() {
+    echo
+    echo "Objašnjenje komandi: Settings → Firewall (opcije)"
+    read -r -p $'\nEnter za izlaz ' _
+    exit "${1:-0}"
+}
+
+echo "${y}Firewall (ufw) — trenutno stanje${n}"
 echo
+
 if ! command -v ufw >/dev/null 2>&1; then
-    echo "ufw nije instaliran:  sudo apt install ufw"
-else
-    sudo ufw status verbose
+    echo "${r}ufw nije instaliran${n}, firewall ne radi."
+    echo "Instalacija:  sudo apt install ufw"
+    finish 1
 fi
 
-cat <<EOF
+echo "Potrebna je tvoja lozinka (sudo)."
+if ! status="$(sudo ufw status verbose)"; then
+    echo "${r}Stanje nije moguće prikazati${n} (pogrešna lozinka ili otkazano)."
+    finish 1
+fi
+echo
 
-${y}Podrazumevano u Forky-Box-u:${n} dolazne veze zabranjene, odlazne dozvoljene,
-SSH dozvoljen uz zaštitu od pogađanja lozinke (najviše 6 novih veza za 30 s).
+# Rezime na srpskom
+if grep -q '^Status: active' <<< "${status}"; then
+    echo "Firewall je ${g}UKLJUČEN${n} (radi i posle restarta)."
+else
+    echo "Firewall je ${r}ISKLJUČEN${n} — ništa se ne blokira. Uključivanje: sudo ufw enable"
+fi
 
-${y}Česte komande:${n}
-  ${b}sudo ufw status numbered${n}       pravila sa brojevima
-  ${b}sudo ufw allow 8080/tcp${n}        otvori port (npr. za neki servis)
-  ${b}sudo ufw delete BROJ${n}           obriši pravilo (BROJ iz "status numbered")
-  ${b}sudo ufw disable${n}               isključi firewall (${b}sudo ufw enable${n} uključuje)
-  ${b}sudo ufw limit ssh${n}             SSH, ako je server dodat kasnije
+policy() {  # deny/reject/allow -> opis
+    case "$1" in
+        deny)   echo "${g}zabranjene${n}" ;;
+        reject) echo "${g}odbijene${n} (pošiljalac dobija obaveštenje)" ;;
+        allow)  echo "${r}dozvoljene${n}" ;;
+        *)      echo "$1" ;;
+    esac
+}
+incoming="$(sed -n 's/^Default: \([a-z]*\) (incoming).*/\1/p' <<< "${status}")"
+outgoing="$(sed -n 's/^Default:.* \([a-z]*\) (outgoing).*/\1/p' <<< "${status}")"
+if [[ -n ${incoming} ]]; then
+    echo "Dolazne veze (spolja ka ovom računaru): $(policy "${incoming}"), osim pravila ispod."
+    [[ ${outgoing} == allow ]] && outgoing_txt="dozvoljene" || outgoing_txt="$(policy "${outgoing}")"
+    echo "Odlazne veze (ovaj računar ka internetu): ${outgoing_txt}."
+fi
 
-SSH samo iz kućne mreže (umesto odasvud):
-  ${b}sudo ufw delete limit 22/tcp${n}
-  ${b}sudo ufw limit from 192.168.0.0/16 to any port 22 proto tcp${n}
-EOF
+rules="$(sed -n '/^--/,$p' <<< "${status}" | sed '1d' | grep -c .)"
+if grep -q '^Status: active' <<< "${status}"; then
+    echo "Aktivnih pravila: ${rules}"
+fi
 
-read -r -p $'\nEnter za izlaz ' _
+echo
+echo "${b}Izlaz komande  sudo ufw status verbose:${n}"
+echo "${status}"
+
+if (( rules > 0 )); then
+    echo
+    echo "Kolone: To = port ili usluga, Action = šta se radi (ALLOW dozvoljeno,"
+    echo "DENY zabranjeno, LIMIT dozvoljeno uz ograničenje), From = odakle."
+    echo "Oznaka (v6) je isto pravilo za IPv6 adrese."
+fi
+
+finish 0
