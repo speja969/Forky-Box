@@ -142,6 +142,11 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
 * **DeaDBeeF** (muzički plejer): `scripts/install_deadbeef.sh` iz `.deb`-a u `~/Downloads`, pitanje pri
   instalaciji kad je `.deb` preuzet; **`/opt/*/bin` u PATH-u** (Openbox `environment` i `.bashrc`).
   Izlaz zvuka se postavlja na PipeWire (DeaDBeeF sam bira ALSA), jednom, pa ručni izbor ostaje.
+* **VirtualBox, deljene fascikle:** korisnik se dodaje u grupu `vboxsf` i kad su Guest Additions već
+  instalirane. mpd dobija dodatak `mpd.service.d/forky-box-vbox.conf` (PrivateUsers=no): vboxsf iz
+  Guest Additions daje vlasnika fajla prema namespace-u procesa koji ga prvi otvori, pa su pesme koje
+  je mpd prvi otvorio postajale `nobody nogroup` — nečitljive za mpd („cela fascikla odbijena“) i za
+  sve ostale programe.
 * **ncmpcpp: Q (Shift+q) gasi sve** — zaustavi muziku, zatvori ncmpcpp i ugasi mpd (q samo
   zatvara ncmpcpp, a muzika svira dalje). mpd se ponovo pokreće sam, plejlista ostaje.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).

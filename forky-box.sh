@@ -677,6 +677,15 @@ configure_user_services() {
         note "mpd korisnički socket nije pronađen; ncmpcpp neće imati server."
     fi
 
+    # VirtualBox: mpd bez PrivateUsers, inače fajlove iz deljenih fascikli koje mpd
+    # prvi otvori niko više ne može da čita (objašnjenje je u samom fajlu).
+    if [[ $(systemd-detect-virt --vm 2>/dev/null || true) == oracle ]]; then
+        user_mkdir "${TARGET_HOME}/.config/systemd/user/mpd.service.d"
+        as_user tee "${TARGET_HOME}/.config/systemd/user/mpd.service.d/forky-box-vbox.conf" \
+            < "${FB_DIR}/extra/virtualbox/mpd-vbox.conf" >/dev/null
+        msg "mpd: podešen za deljene fascikle VirtualBox-a."
+    fi
+
     # picom pokreće forky-compositor (bira glx ili xrender), pa isključujemo
     # njegov XDG autostart da ne bi radila dva kompozitora.
     local autostart="${TARGET_HOME}/.config/autostart"

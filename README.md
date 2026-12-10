@@ -262,6 +262,10 @@ Saveti (swap fajl, sudo bez lozinke, senzori, Wi-Fi, testing) su u [docs/SAVETI.
   `sudo ./scripts/install_vbox_guest_additions.sh` i `sudo reboot`.
 * Deljene fascikle (Settings → Shared Folders) vidiš u `/media/sf_IME`; skripta te već dodaje
   u grupu `vboxsf`.
+* mpd u VirtualBox-u radi bez sopstvenog korisničkog namespace-a
+  (`~/.config/systemd/user/mpd.service.d/forky-box-vbox.conf`). Inače fajl iz deljene fascikle
+  koji mpd prvi otvori postaje `nobody nogroup` i više ga niko ne može da čita (ni ncmpcpp, ni
+  DeaDBeeF). Ako se to već desilo: `sync; echo 2 | sudo tee /proc/sys/vm/drop_caches` ili restart.
 * U virtuelnoj mašini kompozitor (picom) se ne pokreće sam, jer u VirtualBox-u pravi probleme
   (providni prozori, kursor koji kasni). Ručno: Settings → Compositor on.
 * Bez 3D ubrzanja pomeranje prozora malo kasni. To je osobina VirtualBox-a, ne Forky-Box-a;
