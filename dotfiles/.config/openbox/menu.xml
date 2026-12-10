@@ -8,7 +8,7 @@
 	<menu id="settings-menu" label="Settings">
 		<item label="ObConf (Openbox)"><action name="Execute"><command>obconf</command></action></item>
 		<item label="Appearance (GTK theme, icons, fonts)"><action name="Execute"><command>lxappearance</command></action></item>
-		<item label="Wallpaper (Azote)"><action name="Execute"><command>azote</command></action></item>
+		<item label="Wallpaper (Azote)"><action name="Execute"><command>forky-azote</command></action></item>
 		<item label="Panel (tint2conf)"><action name="Execute"><command>tint2conf</command></action></item>
 		<item label="Displays (ARandR)"><action name="Execute"><command>arandr</command></action></item>
 		<item label="Sound (PulseAudio Volume Control)"><action name="Execute"><command>pavucontrol</command></action></item>

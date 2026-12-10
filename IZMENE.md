@@ -108,6 +108,9 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
 * **Azote se nije otvarao**: na X11 traži `python3-xlib` (za spisak monitora) i bez njega odmah
   izlazi, a Debianov paket (Trixie 1.14.1, Forky 1.16.0) ga ne navodi ni u zavisnostima ni u
   preporukama. Dodat je u `packages.list`.
+* **Azote otvara kolekciju pozadina** iz Bullseye_Box-a (`/usr/share/backgrounds/forky-box`,
+  45 pixabay + 5 debian slika), umesto svoje tri probne slike. Azote nema opciju za početnu
+  fasciklu, pa je `forky-azote` upisuje u njegova podešavanja dok korisnik ne izabere svoju.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.

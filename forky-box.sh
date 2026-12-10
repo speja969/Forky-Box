@@ -655,6 +655,10 @@ configure_user_defaults() {
     for img in image/png image/jpeg image/gif image/webp image/bmp image/tiff; do
         as_user xdg-mime default nsxiv.desktop "${img}" 2>/dev/null || true
     done
+
+    # Azote se otvara u kolekciji pozadina (/usr/share/backgrounds/forky-box),
+    # dok korisnik ne izabere svoju fasciklu.
+    as_user /usr/local/bin/forky-azote --seed || true
 }
 
 configure_bashrc() {
