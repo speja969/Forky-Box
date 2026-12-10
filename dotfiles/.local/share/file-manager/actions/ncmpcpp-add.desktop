@@ -1,0 +1,21 @@
+[Desktop Entry]
+# Forky-Box: desni klik na fasciklu ili pesme u PCManFM-Qt-u → dodaje ih na kraj
+# plejliste u ncmpcpp-u (mpd). Ako ništa ne svira, pušta prvu dodatu pesmu.
+# Radi i za fascikle van fascikle sa muzikom (USB, drugi disk). Vidi forky-mpd-add.
+Type=Action
+Name=Dodaj u ncmpcpp
+Name[sr]=Додај у ncmpcpp
+Name[sr@latin]=Dodaj u ncmpcpp
+Name[en]=Add to ncmpcpp
+Tooltip=Dodaj fasciklu ili pesme na kraj plejliste u ncmpcpp-u
+Tooltip[sr]=Додај фасциклу или песме на крај плејлисте у ncmpcpp-у
+Tooltip[sr@latin]=Dodaj fasciklu ili pesme na kraj plejliste u ncmpcpp-u
+Tooltip[en]=Append this folder or these songs to the ncmpcpp (mpd) playlist
+Icon=audio-x-generic
+Profiles=music;
+
+[X-Action-Profile music]
+Name=Music
+MimeTypes=inode/directory;audio/*;
+SelectionCount=>0
+Exec=forky-mpd-add %F

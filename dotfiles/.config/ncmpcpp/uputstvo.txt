@@ -52,6 +52,9 @@ Druga fascikla (npr. na drugom disku), u četiri koraka:
 
 ══ 5. PRAVLJENJE PLEJLISTE ══════════════════════════════════════════
 Najčešće: 2 ili 4 → izaberi album ili pesmu → razmaknica → 1 → Enter.
+Ili iz PCManFM-Qt-a: desni klik na fasciklu ili pesme → Dodaj u ncmpcpp
+(na kraj plejliste) ili Pusti u ncmpcpp-u (zameni plejlistu i pusti).
+To radi i za fascikle van fascikle sa muzikom (USB, drugi disk).
 
   razmaknica      dodaj pesmu, album ili fasciklu u plejlistu
   Enter           (na ekranu 2) dodaj pesmu i odmah je pusti

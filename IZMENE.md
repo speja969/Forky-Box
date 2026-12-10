@@ -125,6 +125,9 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   u Openbox meniju je ncmpcpp sada podmeni (ncmpcpp / Uputstvo), a u ncmpcpp-u F2 prikazuje
   uputstvo u istom prozoru. Tasteri su provereni u izvornom kodu ncmpcpp-a; prikazuje se i
   trenutna fascikla sa muzikom iz mpd.conf.
+* **PCManFM-Qt: Dodaj u ncmpcpp / Pusti u ncmpcpp-u** (desni klik na fasciklu ili pesme,
+  `forky-mpd-add`). Fascikle iz fascikle sa muzikom dodaju se iz baze mpd-a (tek kopirane se
+  same osveže); ostale kao file:// preko lokalnog socket-a mpd-a, po prirodnom redu imena.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.

@@ -158,7 +158,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Teme | Arc-Dark, Papirus-Dark, Numix | Qt programi prate GTK temu |
 | Pozadina | **Azote** + feh | zamena za nitrogen; Settings → Wallpaper (Azote) otvara kolekciju iz Bullseye_Box-a (`/usr/share/backgrounds/forky-box`: pixabay + debian). Posle promene rezolucije pozadina se sama prilagodi (forky-wallpaper), ručno: Settings → Restart wallpaper |
 | Terminal | **Terminator** (podrazumevani), urxvt | Dracula boje, JetBrains Mono |
-| Fajlovi | PCManFM-Qt, Double Commander, ranger | desni klik: **Otvori kao administrator**, **Uredi kao administrator** |
+| Fajlovi | PCManFM-Qt, Double Commander, ranger | desni klik: **Otvori kao administrator**, **Uredi kao administrator**, **Dodaj u ncmpcpp**, **Pusti u ncmpcpp-u** |
 | Editori | Geany (+ šeme boja), Mousepad, micro | |
 | Internet | Firefox ESR, qBittorrent | |
 | Muzika | **mpd + ncmpcpp** | mpd se pokreće tek kad zatreba; vizualizator radi |
@@ -187,6 +187,10 @@ pokreni `systemctl --user restart mpd`. U ncmpcpp-u taster `u` osvežava bazu, a
 **Uputstvo za ncmpcpp na srpskom** (fascikla sa muzikom, ekrani, plejlista, puštanje, kad nešto ne
 radi): desni klik na radnu površinu → **ncmpcpp → Uputstvo**, ili **F2** u samom ncmpcpp-u (q vraća
 nazad). Tekst je u `~/.config/ncmpcpp/uputstvo.txt` i možeš da ga dopuniš svojim beleškama.
+
+**Iz PCManFM-Qt-a**: desni klik na fasciklu ili pesme → **Dodaj u ncmpcpp** (na kraj plejliste; ako
+ništa ne svira, krene prva dodata) ili **Pusti u ncmpcpp-u** (zameni plejlistu i pusti). Radi i za
+fascikle van fascikle sa muzikom (USB, drugi disk), sa svim podfasciklama.
 
 ---
 
@@ -230,8 +234,8 @@ lib/common.sh         zajedničke funkcije
 bin/                  pomoćni programi -> /usr/local/bin
                       (debinfo, screeny, forky-screenshot, forky-wallpaper,
                        forky-azote, forky-kbd, forky-ncmpcpp-help,
-                       forky-logout, forky-compositor, forky-appmenu,
-                       conky-session)
+                       forky-mpd-add, forky-logout, forky-compositor,
+                       forky-appmenu, conky-session)
 dotfiles/             podešavanja -> home korisnika
 themes/Forky-Dark/    Openbox tema
 wallpapers/           pozadine -> /usr/share/backgrounds/forky-box

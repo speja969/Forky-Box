@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# forky-mpd-add — dodaje fascikle i pesme u plejlistu mpd-a (ncmpcpp)
+#
+#   forky-mpd-add PUTANJA...          dodaj na kraj plejliste (ako ništa ne
+#                                     svira, pusti prvu dodatu pesmu)
+#   forky-mpd-add --play PUTANJA...   zameni plejlistu i odmah pusti
+#
+# Poziva se iz kontekstnog menija PCManFM-Qt-a (desni klik na fasciklu ili
+# pesme → Dodaj u ncmpcpp / Pusti u ncmpcpp-u). Fascikle se dodaju sa svim
+# podfasciklama, po redu imena.
+#
+# Iz fascikle sa muzikom (music_directory u ~/.config/mpd/mpd.conf) mpd
+# dodaje pesme iz svoje baze. Pesme sa drugih mesta (drugi disk, USB,
+# Preuzimanja) dodaju se kao file:// — to mpd dozvoljava samo preko
+# lokalnog socket-a ($XDG_RUNTIME_DIR/mpd/socket), koji Forky-Box uključuje.
+
+set -u
+
+mode=append
+if [[ ${1:-} == --play ]]; then mode=play; shift; fi
+(( $# )) || { echo "Upotreba: forky-mpd-add [--play] PUTANJA..." >&2; exit 2; }
+
+notify() {  # naslov, tekst, [ikonica]
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a ncmpcpp -i "${3:-audio-x-generic}" "$1" "$2"
+    else
+        printf '%s: %s\n' "$1" "$2" >&2
+    fi
+}
+
+command -v mpc >/dev/null 2>&1 || { notify "ncmpcpp" "Nije instaliran mpc." dialog-error; exit 1; }
+
+# Lokalni socket (pokreće mpd ako ne radi); inače TCP na ovom računaru.
+sock="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mpd/socket"
+if [[ -S ${sock} ]]; then
+    export MPD_HOST="${sock}"
+else
+    export MPD_HOST=127.0.0.1 MPD_PORT=6600
+fi
+
+if ! mpc -q status >/dev/null 2>&1; then
+    notify "ncmpcpp" "mpd ne odgovara. U terminalu: systemctl --user restart mpd.socket mpd" dialog-error
+    exit 1
+fi
+
+# Fascikla sa muzikom iz podešavanja mpd-a
+conf="${XDG_CONFIG_HOME:-${HOME}/.config}/mpd/mpd.conf"
+music="$(sed -n 's/^[[:space:]]*music_directory[[:space:]]*"\(.*\)".*/\1/p' "${conf}" 2>/dev/null | head -n 1)"
+music="${music/#\~/${HOME}}"
+[[ -n ${music} ]] && music="$(realpath -e -- "${music}" 2>/dev/null)"
+
+# Vrste fajlova koje mpd pušta (po nastavku)
+audio_re='.*\.(mp3|flac|ogg|oga|opus|m4a|m4b|aac|wav|wv|ape|mpc|wma|aif|aiff|alac|dsf|dff|mka|spx|tta|mp2)$'
+
+before="$(mpc playlist | wc -l)"
+if [[ ${mode} == play ]]; then
+    mpc -q clear
+    before=0
+fi
+
+failed=0
+for arg in "$@"; do
+    path="$(realpath -e -- "${arg}" 2>/dev/null)" || { failed=$((failed + 1)); continue; }
+
+    if [[ -n ${music} && ( ${path} == "${music}" || ${path} == "${music}"/* ) ]]; then
+        # U fascikli sa muzikom: mpd dodaje iz baze (fascikle sa podfasciklama).
+        rel="${path#"${music}"}"; rel="${rel#/}"
+        [[ -z ${rel} ]] && rel=/
+        if ! mpc -q add "${rel}" 2>/dev/null; then
+            # Tek kopirano, još nije u bazi: osveži taj deo, pa probaj ponovo.
+            mpc -q update --wait "${rel}" >/dev/null 2>&1
+            mpc -q add "${rel}" 2>/dev/null || failed=$((failed + 1))
+        fi
+    elif [[ ${MPD_HOST} == /* ]]; then
+        # Van fascikle sa muzikom: svaka pesma posebno, kao file://
+        if [[ -d ${path} ]]; then
+            find "${path}" -type f -regextype posix-extended -iregex "${audio_re}" -print0 \
+                | sort -zV
+        else
+            printf '%s\0' "${path}"
+        fi | while IFS= read -r -d '' f; do
+            printf 'file://%s\n' "${f}"
+        done | mpc -q add 2>/dev/null || failed=$((failed + 1))
+    else
+        failed=$((failed + 1))
+    fi
+done
+
+after="$(mpc playlist | wc -l)"
+added=$(( after - before ))
+
+if (( added <= 0 )); then
+    notify "ncmpcpp" "Nije dodata nijedna pesma (nema muzike koju mpd ume da pusti)." dialog-warning
+    exit 1
+fi
+
+if [[ ${mode} == play ]]; then
+    mpc -q play 1
+elif ! mpc status | grep -q '^\[playing\]'; then
+    mpc -q play $(( before + 1 ))
+fi
+
+pesama() {  # 1 pesma, 2-4 pesme, 5+ pesama (21 pesma, 12 pesama...)
+    local n=$1
+    if (( n % 10 == 1 && n % 100 != 11 )); then echo "${n} pesma"
+    elif (( n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) )); then echo "${n} pesme"
+    else echo "${n} pesama"; fi
+}
+
+name="$(basename -- "$(realpath -m -- "$1")")"
+(( $# > 1 )) && name="${name} i još $(( $# - 1 ))"
+if [[ ${mode} == play ]]; then
+    msg="Pušta se: ${name} ($(pesama "${added}"))"
+else
+    msg="Dodato u plejlistu: ${name} ($(pesama "${added}"))"
+fi
+(( failed )) && msg="${msg}; neke stavke nisu mogle da se dodaju"
+notify "ncmpcpp" "${msg}" media-playback-start
