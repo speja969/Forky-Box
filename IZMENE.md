@@ -129,6 +129,8 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   `forky-mpd-add`). Fascikle iz fascikle sa muzikom dodaju se iz baze mpd-a (tek kopirane se
   same osveže); ostale kao file:// preko lokalnog socket-a mpd-a, po prirodnom redu imena.
   „Pusti“ otvara ncmpcpp (ili ga dovodi napred); naslov prozora je zato uvek „ncmpcpp: Pesma“.
+* **ncmpcpp: Q (Shift+q) gasi sve** — zaustavi muziku, zatvori ncmpcpp i ugasi mpd (q samo
+  zatvara ncmpcpp, a muzika svira dalje). mpd se ponovo pokreće sam, plejlista ostaje.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.

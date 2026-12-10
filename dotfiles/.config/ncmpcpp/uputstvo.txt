@@ -7,12 +7,13 @@ Fajl možeš da dopuniš svojim beleškama: ~/.config/ncmpcpp/uputstvo.txt
 ══ 1. KAKO RADI ═════════════════════════════════════════════════════
 ncmpcpp je samo "daljinski upravljač". Muziku pušta mpd, servis koji
 se sam pokrene kad otvoriš ncmpcpp ili pritisneš Play na tastaturi.
-Muzika svira i kad zatvoriš ncmpcpp (q), sve do odjave.
+Muzika svira i kad zatvoriš ncmpcpp (q). Sve odjednom gasi Q (Shift+q).
 
   Win + n         otvori ncmpcpp
   Play/Pauza      tasteri za muziku rade i bez otvorenog ncmpcpp-a
   F1              potpuna pomoć (engleski), F2 ovo uputstvo
   q               izađi iz ncmpcpp-a (muzika svira dalje)
+  Q (Shift+q)     ugasi sve: zaustavi muziku, izađi i ugasi mpd
 
 ══ 2. FASCIKLA SA MUZIKOM ═══════════════════════════════════════════
 Tvoja fascikla sa muzikom:  <MUZIKA>
@@ -70,7 +71,7 @@ To radi i za fascikle van fascikle sa muzikom (USB, drugi disk).
 ══ 6. PUŠTANJE ══════════════════════════════════════════════════════
   Enter           (na ekranu 1) pusti izabranu pesmu
   p               pauza / nastavi
-  s               stop
+  s               stop (pesma kreće ispočetka; p nastavlja gde je stala)
   > <             sledeća / prethodna pesma
   f b             premotaj napred / nazad
   g               skoči na zadato vreme u pesmi

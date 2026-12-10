@@ -4,3 +4,12 @@
 ## F2: uputstvo na srpskom u istom prozoru (q vraća u ncmpcpp)
 def_key "f2"
   run_external_console_command "forky-ncmpcpp-help"
+
+## Q (Shift+q): ugasi sve — zaustavi muziku, zatvori ncmpcpp i ugasi mpd
+## (q samo zatvara ncmpcpp, a muzika svira dalje). mpd se gasi sekund kasnije,
+## kad ncmpcpp već izađe; sledeći ncmpcpp, mpc ili taster Play ga ponovo pokreću
+## (mpd.socket), a plejlista ostaje sačuvana.
+def_key "Q"
+  stop
+  run_external_command "setsid -f sh -c 'sleep 1; systemctl --user stop mpd.service' >/dev/null 2>&1"
+  quit
