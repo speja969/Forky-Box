@@ -129,6 +129,8 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   `forky-mpd-add`). Fascikle iz fascikle sa muzikom dodaju se iz baze mpd-a (tek kopirane se
   same osveže); ostale kao file:// preko lokalnog socket-a mpd-a, po prirodnom redu imena.
   „Pusti“ otvara ncmpcpp (ili ga dovodi napred); naslov prozora je zato uvek „ncmpcpp: Pesma“.
+  Pesme koje mpd odbije (oštećene, skriveni `._` fajlovi sa Mac-a) se preskaču, a ostale ulaze —
+  ranije je jedna loša pesma zaustavljala celu fasciklu.
 * **ncmpcpp: Q (Shift+q) gasi sve** — zaustavi muziku, zatvori ncmpcpp i ugasi mpd (q samo
   zatvara ncmpcpp, a muzika svira dalje). mpd se ponovo pokreće sam, plejlista ostaje.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).

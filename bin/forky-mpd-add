@@ -78,13 +78,40 @@ mkdir -p -- "${log%/*}" 2>/dev/null
 errs="$(mktemp)"
 trap 'rm -f -- "${errs}"' EXIT
 
-# Pesme jedne fascikle (ili jedan fajl) kao file:// — radi samo preko socket-a.
+# Dodaje pesme (apsolutne putanje) kao file://. mpc šalje sve odjednom, a mpd
+# prekida na prvoj pesmi koju odbije (oštećen fajl, nepoznat format...), pa se
+# posle greške nastavlja od sledeće: loše se preskaču, dobre ulaze.
+add_list() {
+    local -a list=("$@")
+    local start=0 n=${#list[@]} len0 len1 k misses=0
+    while (( start < n )); do
+        len0="$(mpc playlist | wc -l)"
+        if printf 'file://%s\n' "${list[@]:start}" | mpc -q add 2>> "${errs}"; then
+            return 0
+        fi
+        len1="$(mpc playlist | wc -l)"
+        k=$(( len1 - len0 ))                    # ušle pre odbijene
+        echo "  preskočeno: ${list[start + k]}" >> "${log}"
+        skipped=$(( skipped + 1 ))
+        start=$(( start + k + 1 ))
+        if (( k == 0 )); then
+            (( ++misses >= 25 )) && return 1    # nešto drugo ne valja (npr. veza)
+        else
+            misses=0
+        fi
+    done
+}
+
+# Pesme jedne fascikle (sa podfasciklama) ili jedan fajl — radi samo preko socket-a.
 add_files() {
     local p="$1" n
     local -a files=()
     if [[ -d ${p} ]]; then
-        mapfile -d '' files < <(find "${p}" -type f -regextype posix-extended \
-                                    -iregex "${audio_re}" -print0 | sort -zV)
+        # LC_ALL=C: i imena sa starim kodiranjem (cp1250 š, đ...) se pronalaze.
+        # Skriveni fajlovi i fascikle (._pesma.mp3 sa Mac-a i sl.) se preskaču.
+        mapfile -d '' files < <(LC_ALL=C find "${p}" -mindepth 1 -name '.*' -prune -o \
+                                    \( -type f -o -type l \) -regextype posix-extended \
+                                    -iregex "${audio_re}" -print0 | LC_ALL=C sort -zV)
     else
         files=("${p}")
     fi
@@ -95,7 +122,7 @@ add_files() {
         echo "nema lokalnog socket-a mpd-a (${sock}); pesme van fascikle sa muzikom ne mogu da se dodaju" >> "${errs}"
         return 1
     fi
-    printf 'file://%s\n' "${files[@]}" | mpc -q add 2>> "${errs}"
+    add_list "${files[@]}"
 }
 
 before="$(mpc playlist | wc -l)"
@@ -104,7 +131,7 @@ if [[ ${mode} == play ]]; then
     before=0
 fi
 
-failed=0 found_none=0
+failed=0 found_none=0 skipped=0
 for arg in "$@"; do
     echo "- ${arg}" >> "${log}"
     path="$(realpath -e -- "${arg}" 2>/dev/null)" || {
@@ -129,7 +156,8 @@ done
 after="$(mpc playlist | wc -l)"
 added=$(( after - before ))
 
-{ echo "dodato: ${added}, neuspelih stavki: ${failed}"; sed 's/^/greška: /' "${errs}"; } >> "${log}"
+{ echo "dodato: ${added}, preskočenih pesama: ${skipped}, neuspelih stavki: ${failed}"
+  sed 's/^/greška: /' "${errs}"; } >> "${log}"
 first_err="$(grep -v '^[[:space:]]*$' "${errs}" | head -n 1 | cut -c1-160)"
 
 if (( added <= 0 )); then
@@ -162,5 +190,6 @@ if [[ ${mode} == play ]]; then
 else
     msg="Dodato u plejlistu: ${name} ($(pesama "${added}"))"
 fi
-(( failed )) && msg="${msg}; neke stavke nisu mogle da se dodaju"
+(( skipped )) && msg="${msg}; preskočeno fajlova koje mpd ne može da pusti: ${skipped}"
+(( failed && ! skipped )) && msg="${msg}; neke stavke nisu mogle da se dodaju"
 notify "ncmpcpp" "${msg}" media-playback-start
