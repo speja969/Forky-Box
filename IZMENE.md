@@ -96,7 +96,7 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   debinfo i dalje radi pri otvaranju terminala.
 * Podrazumevani terminal (x-terminal-emulator) je **Terminator**, sa istim bojama i fontom kao
   urxvt. urxvt ostaje u meniju; njegov daemon se više ne pokreće pri prijavi, nego tek kad zatreba.
-  Meni na desni klik ima veća (12 pt) i žuta slova, kao conky
+  Meni na desni klik ima veća (11 pt) i žuta slova, kao conky
   (`~/.local/share/themes/Arc-Dark/gtk-3.0/apps/terminator.css`, važi samo za Terminator).
 * Tasteri za zvuk (wpctl) i muziku (mpc), `Win + Space` za meni, `Win + c`, `Win + n`, `Win + r`.
 * **Print** otvara prozor za izbor snimka (ceo ekran, aktivni prozor ili označeno područje), kao u

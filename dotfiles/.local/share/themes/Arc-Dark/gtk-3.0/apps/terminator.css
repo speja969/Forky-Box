@@ -9,7 +9,7 @@
 
 /* Veličina slova (GTK font je Ubuntu 10). */
 menu, .menu, .context-menu {
-    font-size: 12pt;
+    font-size: 11pt;
 }
 
 /* Stavke: žuta (boja conky-ja), prečice malo tamnije. */
