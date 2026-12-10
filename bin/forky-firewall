@@ -23,7 +23,9 @@ finish() {
 echo "${y}Firewall (ufw) — trenutno stanje${n}"
 echo
 
-if ! command -v ufw >/dev/null 2>&1; then
+# ufw je u /usr/sbin, koja nije u PATH-u običnog korisnika na Debianu
+# (sudo je ima), pa "command -v ufw" nije dovoljno.
+if ! command -v ufw >/dev/null 2>&1 && [[ ! -x /usr/sbin/ufw ]]; then
     echo "${r}ufw nije instaliran${n}, firewall ne radi."
     echo "Instalacija:  sudo apt install ufw"
     finish 1
