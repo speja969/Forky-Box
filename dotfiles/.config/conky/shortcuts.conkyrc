@@ -1,6 +1,10 @@
 --[[ Forky-Box: conky panel sa informacijama i prečicama
      (svaki *.conkyrc u ~/.config/conky pokreće conky-session)
 
+ Pozadina: polutransparentna crna (forky-bg.lua; providnost i uglovi se
+ menjaju tamo). Veličina slova: font ispod. Posle izmene:
+ Settings → Restart conky.
+
  Dokumentacija: man conky
  Primeri: https://forums.bunsenlabs.org/viewtopic.php?id=512
 ]]
@@ -8,20 +12,23 @@
 conky.config = {
 	background = true,
 	use_xft = true,
-	font = 'Sans:size=10',
+	font = 'Sans:size=11',
 	xftalpha = 1,
 	update_interval = 1.0,
 	total_run_times = 0,
 	own_window = true,
+	-- Pseudo-providnost (radi i bez kompozitora, npr. u VirtualBox-u);
+	-- crna polutransparentna pozadina se crta u forky-bg.lua.
 	own_window_transparent = true,
-	own_window_argb_visual = true,
+	own_window_argb_visual = false,
 	own_window_type = 'desktop',
 	own_window_hints = 'undecorated,below,skip_taskbar,skip_pager,sticky',
 	own_window_class = 'Conky',
 	own_window_title = 'Forky-Box Conky',
 	double_buffer = true,
-	minimum_width = 220, minimum_height = 200,
-	maximum_width = 260,
+	minimum_width = 240, minimum_height = 200,
+	maximum_width = 290,
+	border_inner_margin = 10,
 	draw_shades = false,
 	draw_borders = false,
 	draw_graph_borders = false,
@@ -35,6 +42,8 @@ conky.config = {
 	uppercase = false,
 	cpu_avg_samples = 2,
 	override_utf8_locale = true,
+	lua_load = '~/.config/conky/forky-bg.lua',
+	lua_draw_hook_pre = 'forky_bg',
 };
 
 conky.text = [[

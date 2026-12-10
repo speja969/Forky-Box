@@ -59,7 +59,7 @@ numix-icon-theme
 gnome-themes-extra
 qt6-gtk-platformtheme               # Qt programi (pcmanfm-qt, qbittorrent) prate GTK temu
 qt5-gtk-platformtheme
-conky-std|conky-all
+conky-all|conky-std                 # conky-all: cairo za polutransparentnu pozadinu (+~4 MB RAM)
 xscreensaver
 dunst                               # obaveštenja (notify-send)
 libnotify-bin

@@ -111,6 +111,11 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
 * **Azote otvara kolekciju pozadina** iz Bullseye_Box-a (`/usr/share/backgrounds/forky-box`,
   45 pixabay + 5 debian slika), umesto svoje tri probne slike. Azote nema opciju za početnu
   fasciklu, pa je `forky-azote` upisuje u njegova podešavanja dok korisnik ne izabere svoju.
+* **Conky**: slova za 1 veća (Sans 11) i **polutransparentna crna pozadina** sa zaobljenim
+  uglovima (`forky-bg.lua`, providnost `BG_ALPHA = 0.6`). Ranije je conky tražio providnost od
+  kompozitora (ARGB), pa je bez picom-a (u VirtualBox-u) pozadina bila potpuno crna. Sada je conky
+  pseudo-providan, a tamni sloj crta Lua/cairo, pa izgleda isto sa kompozitorom i bez njega.
+  Zato je `conky-all` umesto `conky-std` (oko 4 MB više RAM-a).
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.
