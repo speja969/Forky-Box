@@ -80,6 +80,7 @@ Posle restarta pojavljuje se LightDM. Prijavi se i dobijaš Openbox sesiju.
 | `--no-doublecmd` | ne dodaje upstream repozitorijum za Double Commander |
 | `--extra-themes` | instalira i DT Dark temu i addy kolekcije tema |
 | `--modem` | zadržava ModemManager (3G/4G/5G modem); bez ove opcije se isključuje |
+| `--no-firewall` | ne uključuje firewall (ufw se instalira, ali ostaje isključen) |
 | `-h`, `--help` | pomoć |
 
 Skripta može da se pokrene ponovo, na primer posle izmene `packages.list`. Pre izmene postojećih
@@ -193,6 +194,19 @@ ništa ne svira, krene prva dodata) ili **Pusti u ncmpcpp-u** (zameni plejlistu,
 ili ga dovede napred ako je već otvoren). Radi i za
 fascikle van fascikle sa muzikom (USB, drugi disk), sa svim podfasciklama.
 
+### Firewall (ufw)
+
+Skripta na početku pita da li da uključi firewall (podrazumevano: da). Podešavanje:
+
+- **dolazne veze zabranjene**, odlazne dozvoljene: web, ažuriranja, torrenti i sve što računar sam
+  započne radi normalno, a spolja niko ne može da se poveže;
+- **SSH dozvoljen** (ako je instaliran *SSH server*), uz zaštitu od pogađanja lozinke: najviše 6
+  novih veza za 30 sekundi sa iste adrese. Port se čita iz podešavanja SSH servera;
+- veze unutar računara (npr. ncmpcpp → mpd) i otkrivanje uređaja u mreži (mDNS) rade.
+
+Stanje i najčešće komande: **Settings → Firewall (ufw status)**, ili `sudo ufw status verbose`.
+Port se otvara sa `sudo ufw allow 8080/tcp`, a firewall se isključuje sa `sudo ufw disable`.
+
 ---
 
 ## Dodatne skripte (`scripts/`)
@@ -235,8 +249,8 @@ lib/common.sh         zajedničke funkcije
 bin/                  pomoćni programi -> /usr/local/bin
                       (debinfo, screeny, forky-screenshot, forky-wallpaper,
                        forky-azote, forky-kbd, forky-ncmpcpp-help,
-                       forky-mpd-add, forky-logout, forky-compositor,
-                       forky-appmenu, conky-session)
+                       forky-mpd-add, forky-firewall, forky-logout,
+                       forky-compositor, forky-appmenu, conky-session)
 dotfiles/             podešavanja -> home korisnika
 themes/Forky-Dark/    Openbox tema
 wallpapers/           pozadine -> /usr/share/backgrounds/forky-box

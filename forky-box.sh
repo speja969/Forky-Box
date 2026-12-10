@@ -13,6 +13,7 @@
 #      --upgrade-to-forky      ako je sistem Trixie (13), prebaci ga na Forky
 #      --extra-themes          instaliraj i dodatne teme (DT dark, addy kolekcije)
 #      --modem                 zadrži ModemManager (3G/4G/5G modem); inače se gasi
+#      --no-firewall           ne uključuj firewall (ufw se ipak instalira)
 #      -h, --help              ova pomoć
 # =============================================================================
 
@@ -31,10 +32,11 @@ OPT_DOUBLECMD="ask"
 OPT_UPGRADE="ask"
 OPT_EXTRA_THEMES="ask"
 OPT_MODEM="ask"
+OPT_FIREWALL="ask"
 OPT_VBOX_GA="no"
 LOG_FILE="/var/log/forky-box-install.log"
 
-usage() { sed -n '3,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0; }
+usage() { sed -n '3,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0; }
 
 parse_args() {
     local arg
@@ -46,6 +48,7 @@ parse_args() {
             --upgrade-to-forky)  OPT_UPGRADE="yes" ;;
             --extra-themes)      OPT_EXTRA_THEMES="yes" ;;
             --modem)             OPT_MODEM="yes" ;;
+            --no-firewall)       OPT_FIREWALL="no" ;;
             -h|--help)           usage ;;
             *) die "Nepoznata opcija: ${arg} (pogledaj --help)" ;;
         esac
@@ -147,6 +150,14 @@ ask_questions() {
             OPT_MODEM=yes
         else
             OPT_MODEM=no
+        fi
+    fi
+
+    if [[ ${OPT_FIREWALL} == ask ]]; then
+        if ask_yes_no "Uključiti firewall (ufw)? Dolazne veze se zabranjuju, osim SSH-a." d; then
+            OPT_FIREWALL=yes
+        else
+            OPT_FIREWALL=no
         fi
     fi
 }
@@ -492,6 +503,50 @@ configure_system_services() {
     fi
 }
 
+configure_firewall() {
+    step "Firewall (ufw)"
+    if [[ ${OPT_FIREWALL} == no ]]; then
+        msg "Firewall nije uključen (po izboru). Kasnije: sudo ufw enable"
+        return 0
+    fi
+    if ! command -v ufw >/dev/null 2>&1; then
+        warn "ufw nije instaliran; firewall nije podešen."
+        return 0
+    fi
+
+    # Sve dolazno zabranjeno, sve odlazno dozvoljeno. Odgovori na veze koje
+    # računar sam započne (web, ažuriranja, torrenti...) i dalje prolaze.
+    ufw default deny incoming >/dev/null
+    ufw default allow outgoing >/dev/null
+
+    # SSH server (Debian instaler: "SSH server"): dozvoljen, uz zaštitu od
+    # pogađanja lozinke (ufw limit: najviše 6 novih veza za 30 s sa iste adrese).
+    if [[ -x /usr/sbin/sshd ]]; then
+        local port ports
+        ports="$(/usr/sbin/sshd -T 2>/dev/null | awk '$1 == "port" { print $2 }' | sort -u)"
+        # sshd -T ne radi kad ssh nije pokrenut: tada pročitaj Port iz podešavanja.
+        [[ -n ${ports} ]] || ports="$(cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null \
+            | awk 'tolower($1) == "port" && $2 ~ /^[0-9]+$/ { print $2 }' | sort -u)"
+        [[ -n ${ports} ]] || ports=22
+        for port in ${ports}; do
+            if ufw limit "${port}/tcp" comment 'SSH' >/dev/null; then
+                msg "SSH (port ${port}) je dozvoljen, uz zaštitu od pogađanja lozinke."
+            else
+                warn "Nije uspelo pravilo za SSH (port ${port})."
+            fi
+        done
+    else
+        msg "SSH server nije instaliran; ako ga dodaš kasnije: sudo ufw limit ssh"
+    fi
+
+    ufw logging low >/dev/null
+    if ufw --force enable >/dev/null; then
+        msg "Firewall je uključen: dolazne veze zabranjene, odlazne dozvoljene (Settings → Firewall)."
+    else
+        warn "Firewall nije mogao da se uključi (sudo ufw enable)."
+    fi
+}
+
 configure_network_manager() {
     # Interfejsi iz /etc/network/interfaces su "unmanaged" u NetworkManager-u,
     # pa nm-applet ne može da ih kontroliše. Jednostavne DHCP žične stavke
@@ -712,6 +767,7 @@ main() {
     configure_lightdm
     configure_mpd_system
     configure_system_services
+    configure_firewall
     configure_network_manager
     install_dotfiles
     install_extra_themes

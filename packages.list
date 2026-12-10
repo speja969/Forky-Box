@@ -121,6 +121,7 @@ net-tools
 nmap
 bind9-dnsutils|dnsutils
 bash-completion
+ufw                                 # firewall: dolazne veze zabranjene, SSH dozvoljen (--no-firewall)
 fastfetch                           # detaljan pregled sistema (naslednik neofetch-a); debinfo ostaje
 
 # Instalira se bez "Recommends" paketa (kao u Bullseye_Box), da ne povuku pola LXQt-a.

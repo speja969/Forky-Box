@@ -131,6 +131,9 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   „Pusti“ otvara ncmpcpp (ili ga dovodi napred); naslov prozora je zato uvek „ncmpcpp: Pesma“.
   Pesme koje mpd odbije (oštećene, skriveni `._` fajlovi sa Mac-a) se preskaču, a ostale ulaze —
   ranije je jedna loša pesma zaustavljala celu fasciklu.
+* **Firewall (ufw)**: pitanje na početku instalacije (podrazumevano da; `--no-firewall`). Dolazne
+  veze zabranjene, odlazne dozvoljene, SSH dozvoljen sa `ufw limit` (port iz `sshd -T`, ili iz
+  `sshd_config` kad ssh ne radi). Settings → Firewall (ufw status) prikazuje stanje i komande.
 * **ncmpcpp: Q (Shift+q) gasi sve** — zaustavi muziku, zatvori ncmpcpp i ugasi mpd (q samo
   zatvara ncmpcpp, a muzika svira dalje). mpd se ponovo pokreće sam, plejlista ostaje.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).

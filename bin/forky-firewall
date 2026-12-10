@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# forky-firewall — stanje firewall-a (ufw) i najčešće komande (Settings → Firewall)
+#
+# Iz menija otvara prozor terminala; za stanje firewall-a ufw traži sudo lozinku.
+
+set -u
+
+if [[ ! -t 1 ]]; then
+    exec x-terminal-emulator -T "Firewall (ufw)" -e forky-firewall
+fi
+
+b=$'\e[1m' y=$'\e[1;33m' n=$'\e[0m'
+
+echo "${y}Firewall (ufw)${n} — za prikaz stanja potrebna je tvoja lozinka (sudo)."
+echo
+if ! command -v ufw >/dev/null 2>&1; then
+    echo "ufw nije instaliran:  sudo apt install ufw"
+else
+    sudo ufw status verbose
+fi
+
+cat <<EOF
+
+${y}Podrazumevano u Forky-Box-u:${n} dolazne veze zabranjene, odlazne dozvoljene,
+SSH dozvoljen uz zaštitu od pogađanja lozinke (najviše 6 novih veza za 30 s).
+
+${y}Česte komande:${n}
+  ${b}sudo ufw status numbered${n}       pravila sa brojevima
+  ${b}sudo ufw allow 8080/tcp${n}        otvori port (npr. za neki servis)
+  ${b}sudo ufw delete BROJ${n}           obriši pravilo (BROJ iz "status numbered")
+  ${b}sudo ufw disable${n}               isključi firewall (${b}sudo ufw enable${n} uključuje)
+  ${b}sudo ufw limit ssh${n}             SSH, ako je server dodat kasnije
+
+SSH samo iz kućne mreže (umesto odasvud):
+  ${b}sudo ufw delete limit 22/tcp${n}
+  ${b}sudo ufw limit from 192.168.0.0/16 to any port 22 proto tcp${n}
+EOF
+
+read -r -p $'\nEnter za izlaz ' _
