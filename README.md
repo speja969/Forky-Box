@@ -189,7 +189,8 @@ radi): desni klik na radnu površinu → **ncmpcpp → Uputstvo**, ili **F2** u 
 nazad). Tekst je u `~/.config/ncmpcpp/uputstvo.txt` i možeš da ga dopuniš svojim beleškama.
 
 **Iz PCManFM-Qt-a**: desni klik na fasciklu ili pesme → **Dodaj u ncmpcpp** (na kraj plejliste; ako
-ništa ne svira, krene prva dodata) ili **Pusti u ncmpcpp-u** (zameni plejlistu i pusti). Radi i za
+ništa ne svira, krene prva dodata) ili **Pusti u ncmpcpp-u** (zameni plejlistu, pusti i otvori ncmpcpp,
+ili ga dovede napred ako je već otvoren). Radi i za
 fascikle van fascikle sa muzikom (USB, drugi disk), sa svim podfasciklama.
 
 ---

@@ -3,7 +3,8 @@
 #
 #   forky-mpd-add PUTANJA...          dodaj na kraj plejliste (ako ništa ne
 #                                     svira, pusti prvu dodatu pesmu)
-#   forky-mpd-add --play PUTANJA...   zameni plejlistu i odmah pusti
+#   forky-mpd-add --play PUTANJA...   zameni plejlistu, odmah pusti i otvori
+#                                     ncmpcpp (ili ga dovedi ispred ostalih)
 #
 # Poziva se iz kontekstnog menija PCManFM-Qt-a (desni klik na fasciklu ili
 # pesme → Dodaj u ncmpcpp / Pusti u ncmpcpp-u). Fascikle se dodaju sa svim
@@ -19,6 +20,19 @@ set -u
 mode=append
 if [[ ${1:-} == --play ]]; then mode=play; shift; fi
 (( $# )) || { echo "Upotreba: forky-mpd-add [--play] PUTANJA..." >&2; exit 2; }
+
+# Otvori ncmpcpp u terminalu, ili ga dovedi napred ako je već otvoren.
+show_ncmpcpp() {
+    if pgrep -u "$(id -u)" -x ncmpcpp >/dev/null 2>&1; then
+        # Prozor čiji naslov počinje sa "ncmpcpp" (ncmpcpp ga sam postavlja)
+        local win
+        # (wmctrl -l: ID, radna površina, računar, pa naslov; mawk nema {n} u regex-u)
+        win="$(wmctrl -l 2>/dev/null | awk '$4 ~ /^ncmpcpp/ { print $1; exit }')"
+        [[ -n ${win} ]] && wmctrl -i -a "${win}" 2>/dev/null
+    else
+        setsid -f x-terminal-emulator -T ncmpcpp -e ncmpcpp >/dev/null 2>&1
+    fi
+}
 
 notify() {  # naslov, tekst, [ikonica]
     if command -v notify-send >/dev/null 2>&1; then
@@ -96,6 +110,7 @@ fi
 
 if [[ ${mode} == play ]]; then
     mpc -q play 1
+    show_ncmpcpp
 elif ! mpc status | grep -q '^\[playing\]'; then
     mpc -q play $(( before + 1 ))
 fi

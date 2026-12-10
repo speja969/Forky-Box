@@ -1,15 +1,15 @@
 [Desktop Entry]
 # Forky-Box: desni klik na fasciklu ili pesme u PCManFM-Qt-u → zamenjuje plejlistu
-# u ncmpcpp-u (mpd) i odmah pušta. Vidi forky-mpd-add.
+# u ncmpcpp-u (mpd), odmah pušta i otvara ncmpcpp (ili ga dovodi napred). Vidi forky-mpd-add.
 Type=Action
 Name=Pusti u ncmpcpp-u
 Name[sr]=Пусти у ncmpcpp-у
 Name[sr@latin]=Pusti u ncmpcpp-u
 Name[en]=Play in ncmpcpp
-Tooltip=Zameni plejlistu u ncmpcpp-u ovom fasciklom ili pesmama i pusti
-Tooltip[sr]=Замени плејлисту у ncmpcpp-у овом фасциклом или песмама и пусти
-Tooltip[sr@latin]=Zameni plejlistu u ncmpcpp-u ovom fasciklom ili pesmama i pusti
-Tooltip[en]=Replace the ncmpcpp (mpd) playlist with this folder or these songs and play
+Tooltip=Zameni plejlistu u ncmpcpp-u ovom fasciklom ili pesmama, pusti i otvori ncmpcpp
+Tooltip[sr]=Замени плејлисту у ncmpcpp-у овом фасциклом или песмама, пусти и отвори ncmpcpp
+Tooltip[sr@latin]=Zameni plejlistu u ncmpcpp-u ovom fasciklom ili pesmama, pusti i otvori ncmpcpp
+Tooltip[en]=Replace the ncmpcpp (mpd) playlist with this folder or these songs, play and open ncmpcpp
 Icon=media-playback-start
 Profiles=music;
 
