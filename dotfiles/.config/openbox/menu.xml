@@ -64,6 +64,7 @@
 		<separator/>
 		<item label="Disks"><action name="Execute"><command>gnome-disks</command></action></item>
 		<menu id="settings-menu"/>
+		<menu id="install-menu" label="Install (dodatno)" execute="forky-install --menu"/>
 		<separator/>
 		<menu id="exit-menu"/>
 	</menu>

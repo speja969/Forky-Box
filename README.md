@@ -98,6 +98,7 @@ Zbog toga je link u Bullseye_Box-u prestao da radi.
   `sudo ./scripts/install_wps_office.sh`. Skripta instalira i fontove koji WPS-u nedostaju.
   Ako je `.deb` već u `~/Downloads` kad pokreneš `forky-box.sh`, WPS je podrazumevani izbor.
 * **LibreOffice:** instalira se iz Debiana, zajedno sa srpskim prevodom i rečnikom.
+* Drugi paket može da se doda i kasnije: meni **Install (dodatno)**.
 
 Openbox meni dobija stavke za paket koji izabereš.
 
@@ -211,11 +212,35 @@ Skripta na početku pita da li da uključi firewall (podrazumevano: da). Podeša
 
 ---
 
+## Naknadna instalacija: meni Install (dodatno)
+
+Sve što se pri instalaciji preskoči, ili se kasnije predomisliš, dodaje se iz menija
+**Install (dodatno)** (desni klik na radnu površinu). Već instalirano je označeno sa ✓.
+Klik na stavku otvara prozor sa objašnjenjem, pita za potvrdu i traži lozinku.
+
+| Grupa | Stavke |
+|---|---|
+| Programi | WPS Office, LibreOffice, Double Commander, DeaDBeeF |
+| Sistem | Firewall (ufw), Modem (3G/4G/5G), VirtualBox Guest Additions (samo u VirtualBox-u), NVIDIA drajver (samo sa NVIDIA karticom) |
+| Dodaci | dodatne teme, Flatpak + Flathub, Vim sa dodacima, yt-dlp (najnovija verzija) |
+
+**WPS Office** i **DeaDBeeF** (muzički plejer) nisu u Debianu: prvo se sa njihovog sajta preuzme
+`.deb` u `~/Downloads` (prozor nudi da otvori stranicu za preuzimanje), pa se izabere stavka u
+meniju. Ako je `.deb` već preuzet kad pokreneš `forky-box.sh`, skripta pita da ga instalira odmah.
+DeaDBeeF se instalira u `/opt/deadbeef`; Forky-Box svaku fasciklu `/opt/<program>/bin` dodaje u
+PATH, pa radi i komanda `deadbeef`.
+
+Meni koristi iste skripte kao instalacija, iz `/usr/local/share/forky-box` (radi i kad se
+`~/Forky-Box` obriše). Iste skripte mogu da se pokrenu i ručno, iz fascikle Forky-Box-a:
+
 ## Dodatne skripte (`scripts/`)
 
 | Skripta | Šta radi |
 |---|---|
 | `sudo ./scripts/install_wps_office.sh` | WPS Office iz preuzetog `.deb` fajla + fontovi |
+| `sudo ./scripts/install_libreoffice.sh` | LibreOffice sa srpskim jezikom i pravopisom |
+| `sudo ./scripts/install_deadbeef.sh` | DeaDBeeF iz preuzetog `.deb` fajla (u `/opt/deadbeef`) |
+| `sudo ./scripts/setup_firewall.sh` | firewall kao u Forky-Box-u (dolazno zabranjeno, SSH dozvoljen) |
 | `sudo ./scripts/install_doublecmd.sh` | Double Commander iz upstream repoa (`--remove` za uklanjanje) |
 | `sudo ./scripts/install_vbox_guest_additions.sh` | VirtualBox Guest Additions sa ubačenog CD-a |
 | `sudo ./scripts/install_nvidia_driver.sh` | NVIDIA drajver (preko nvidia-detect) |
@@ -252,8 +277,8 @@ bin/                  pomoćni programi -> /usr/local/bin
                       (debinfo, screeny, forky-screenshot, forky-wallpaper,
                        forky-azote, forky-kbd, forky-ncmpcpp-help,
                        forky-mpd-add, forky-firewall, forky-firewall-opcije,
-                       forky-logout, forky-compositor, forky-appmenu,
-                       conky-session)
+                       forky-install, forky-logout, forky-compositor,
+                       forky-appmenu, conky-session)
 dotfiles/             podešavanja -> home korisnika
 themes/Forky-Dark/    Openbox tema
 wallpapers/           pozadine -> /usr/share/backgrounds/forky-box

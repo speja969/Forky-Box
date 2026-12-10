@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+# forky-install — naknadna instalacija opcionih delova Forky-Box-a
+#
+#   forky-install --menu      Openbox meni "Install (dodatno)"; ✓ = već instalirano
+#   forky-install STAVKA      objašnjenje, potvrda i instalacija u prozoru terminala
+#
+# Stavke: wps libreoffice doublecmd deadbeef firewall modem vbox nvidia
+#         themes flatpak vim ytdlp
+# Sve što se pri instalaciji preskoči (ili se korisnik predomisli) dodaje se
+# odavde. Koriste se iste skripte kao u forky-box.sh, iz /usr/local/share/forky-box.
+
+set -u
+
+SHARE="/usr/local/share/forky-box"
+SCRIPTS="${SHARE}/scripts"
+
+dpkg_ok() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'ok installed'; }
+in_vbox() { [[ $(systemd-detect-virt --vm 2>/dev/null) == oracle ]]; }
+has_nvidia() { lspci 2>/dev/null | grep -qi 'vga.*nvidia\|3d.*nvidia'; }
+
+# Da li je stavka već instalirana (proverava se bez lozinke)
+installed() {
+    case "$1" in
+        wps)         dpkg_ok wps-office ;;
+        libreoffice) dpkg_ok libreoffice-writer ;;
+        doublecmd)   command -v doublecmd >/dev/null 2>&1 ;;
+        deadbeef)    [[ -x /opt/deadbeef/bin/deadbeef ]] || command -v deadbeef >/dev/null 2>&1 ;;
+        firewall)    grep -qs '^ENABLED=yes' /etc/ufw/ufw.conf ;;
+        modem)       [[ $(systemctl is-enabled ModemManager.service 2>/dev/null) == enabled ]] ;;
+        vbox)        [[ -x /usr/sbin/VBoxService ]] || compgen -G '/opt/VBoxGuestAdditions-*' >/dev/null ;;
+        nvidia)      dpkg_ok nvidia-driver || command -v nvidia-smi >/dev/null 2>&1 ;;
+        themes)      [[ -d ${HOME}/.themes/dt-dark-theme ]] ;;
+        flatpak)     command -v flatpak >/dev/null 2>&1 ;;
+        vim)         [[ -f /etc/vim/autoload/plug.vim ]] ;;
+        ytdlp)       [[ -x ${HOME}/.local/bin/yt-dlp ]] ;;
+        *)           return 1 ;;
+    esac
+}
+
+# Podaci o stavci: LABEL, DESC, SCRIPT (iz scripts/), ROOT (sudo), URL, DEB, AFTER, VERB
+item() {
+    LABEL="" DESC="" SCRIPT="" ROOT=1 URL="" DEB="" AFTER="" VERB="Instalirati?"
+    case "$1" in
+        wps)
+            LABEL="WPS Office"
+            DESC="Kancelarijski paket sličan MS Office-u. Nije u Debianu, pa se prvo sa
+sajta preuzme \"Deb Package\" u ~/Downloads, a odavde se instalira."
+            SCRIPT=install_wps_office.sh URL="https://www.wps.com/office/linux/" DEB="wps-office*.deb" ;;
+        libreoffice)
+            LABEL="LibreOffice"
+            DESC="Kancelarijski paket iz Debiana: Writer, Calc i Impress, sa srpskim
+jezikom i pravopisom."
+            SCRIPT=install_libreoffice.sh ;;
+        doublecmd)
+            LABEL="Double Commander"
+            DESC="Fajl menadžer sa dva panela, kao Total Commander. Kad ga nema u Debianu,
+instalira se iz zvaničnog repozitorijuma programa."
+            SCRIPT=install_doublecmd.sh ;;
+        deadbeef)
+            LABEL="DeaDBeeF"
+            DESC="Muzički plejer. Nije u Debianu, pa se prvo sa sajta preuzme
+\"universal deb package amd64\" u ~/Downloads, a odavde se instalira."
+            SCRIPT=install_deadbeef.sh URL="https://deadbeef.sourceforge.io/download.html" DEB="deadbeef*.deb" ;;
+        firewall)
+            LABEL="Firewall (ufw)"
+            DESC="Dolazne veze zabranjene, odlazne dozvoljene, SSH dozvoljen uz zaštitu od
+pogađanja lozinke. Postojeća pravila ostaju. Stanje: Settings → Firewall (status)."
+            SCRIPT=setup_firewall.sh VERB="Uključiti firewall?" ;;
+        modem)
+            LABEL="Modem (3G/4G/5G)"
+            DESC="Uključuje ModemManager, koji je potreban za mobilni internet preko USB
+modema ili SIM kartice. Bez takvog modema nije potreban."
+            AFTER="Modem se podešava preko ikonice mreže u panelu (nm-applet)."
+            VERB="Uključiti ModemManager?" ;;
+        vbox)
+            LABEL="VirtualBox Guest Additions"
+            DESC="Bolji miš, rezolucija koja prati prozor, zajednički clipboard i deljene
+fascikle. Prvo u prozoru VirtualBox-a: Devices → Insert Guest Additions CD image."
+            SCRIPT=install_vbox_guest_additions.sh
+            AFTER="Restartuj virtuelnu mašinu (sudo reboot)." ;;
+        nvidia)
+            LABEL="NVIDIA drajver"
+            DESC="Vlasnički NVIDIA drajver iz Debiana (non-free). Sa Secure Boot-om se
+posle restarta pojavljuje plavi ekran za upis ključa."
+            SCRIPT=install_nvidia_driver.sh
+            AFTER="Restartuj računar (sudo reboot)." ;;
+        themes)
+            LABEL="Dodatne teme"
+            DESC="Openbox i GTK teme (DT Dark, addy kolekcije) u ~/.themes, preuzimaju se sa
+GitHub-a i GitLab-a. Biraju se u Settings → ObConf i Settings → Appearance."
+            SCRIPT=install_extra_themes.sh ;;
+        flatpak)
+            LABEL="Flatpak + Flathub"
+            DESC="Još programa, odvojeno od sistema. Posle instalacije: flatpak install
+flathub IME (npr. org.gimp.GIMP); programi se pojave u meniju posle prijave."
+            SCRIPT=install_flatpak.sh
+            AFTER="Odjavi se i ponovo prijavi da bi se Flatpak programi pojavili u meniju." ;;
+        vim)
+            LABEL="Vim sa dodacima"
+            DESC="Vim sa dodacima (NERDTree, fzf, coc.nvim, teme) za sve korisnike."
+            SCRIPT=install_vim.sh ;;
+        ytdlp)
+            LABEL="yt-dlp (najnovija verzija)"
+            DESC="Najnovija verzija yt-dlp-a (preuzimanje videa) u ~/.local/bin. Pokreni
+ponovo kad yt-dlp prestane da radi na nekom sajtu."
+            SCRIPT=update_yt-dlp.sh ROOT=0 VERB="Preuzeti najnoviju verziju?" ;;
+        *) return 1 ;;
+    esac
+}
+
+xml() { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; printf '%s' "${s//\"/&quot;}"; }
+
+menu() {
+    local group key
+    echo '<openbox_pipe_menu>'
+    echo '<separator label="✓ = već instalirano"/>'
+    for group in "Programi:wps libreoffice doublecmd deadbeef" \
+                 "Sistem:firewall modem vbox nvidia" \
+                 "Dodaci:themes flatpak vim ytdlp"; do
+        echo "<separator label=\"${group%%:*}\"/>"
+        for key in ${group#*:}; do
+            [[ ${key} == vbox ]] && ! in_vbox && continue
+            [[ ${key} == nvidia ]] && ! has_nvidia && continue
+            item "${key}"
+            if installed "${key}"; then mark="✓ "; else mark="    "; fi
+            printf '<item label="%s"><action name="Execute"><command>forky-install %s</command></action></item>\n' \
+                "$(xml "${mark}${LABEL}")" "${key}"
+        done
+    done
+    echo '</openbox_pipe_menu>'
+}
+
+# Iz menija nema terminala: otvori ga. Terminator ne prima "-e komanda argument",
+# pa se ide preko privremene skripte (jedna reč radi u svakom terminalu).
+open_terminal() {
+    local run
+    run="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/forky-install.XXXXXX")" || exit 1
+    # shellcheck disable=SC2016  # "$0" treba da ostane doslovno u privremenoj skripti
+    printf '#!/bin/bash\nrm -f -- "$0"\nexec forky-install %q\n' "$1" > "${run}"
+    chmod 700 "${run}"
+    exec x-terminal-emulator -T "Install: ${LABEL}" -e "${run}"
+}
+
+ask() {  # pitanje, podrazumevano d ili n
+    local reply prompt='[D/n]'
+    [[ $2 == n ]] && prompt='[d/N]'
+    read -r -p "$1 ${prompt} " reply || reply=n
+    reply="${reply,,}"
+    [[ -z ${reply} ]] && reply="$2"
+    [[ ${reply} == d* || ${reply} == y* ]]
+}
+
+finish() {
+    read -r -p $'\nEnter za izlaz ' _
+    exit "${1:-0}"
+}
+
+run_item() {
+    local key="$1"
+    local b=$'\e[1m' y=$'\e[1;33m' g=$'\e[1;32m' r=$'\e[1;31m' n=$'\e[0m'
+
+    echo "${y}Install (dodatno): ${LABEL}${n}"
+    echo
+    echo "${DESC}"
+    echo
+
+    if installed "${key}"; then
+        echo "${g}Već je instalirano.${n}"
+        ask "Pokrenuti ponovo (ponovna instalacija ili ažuriranje)?" n || finish 0
+    else
+        # .deb koji se preuzima ručno (WPS, DeaDBeeF)
+        if [[ -n ${DEB} ]]; then
+            local dl
+            dl="$(xdg-user-dir DOWNLOAD 2>/dev/null)"
+            if ! compgen -G "${dl:-${HOME}/Downloads}/${DEB}" >/dev/null \
+               && ! compgen -G "${HOME}/Downloads/${DEB}" >/dev/null; then
+                echo "${r}U ~/Downloads nema fajla ${DEB}.${n}"
+                echo "Preuzmi ga sa: ${b}${URL}${n}"
+                echo "pa ponovo izaberi ${LABEL} u meniju Install (dodatno)."
+                if ask "Otvoriti tu stranicu u pregledaču?" d; then
+                    xdg-open "${URL}" >/dev/null 2>&1 &
+                fi
+                finish 1
+            fi
+        fi
+        ask "${VERB}" d || finish 0
+    fi
+
+    echo
+    local rc=0
+    if [[ ${key} == modem ]]; then
+        sudo systemctl unmask ModemManager.service \
+            && sudo systemctl enable --now ModemManager.service || rc=$?
+    elif [[ ! -f ${SCRIPTS}/${SCRIPT} ]]; then
+        echo "${r}Nema skripte ${SCRIPTS}/${SCRIPT}.${n}"
+        echo "Pokreni ponovo instalaciju Forky-Box-a (sudo ./forky-box.sh) da se skripte postave."
+        rc=1
+    elif (( ROOT )); then
+        sudo bash "${SCRIPTS}/${SCRIPT}" || rc=$?
+    else
+        bash "${SCRIPTS}/${SCRIPT}" || rc=$?
+    fi
+
+    echo
+    if (( rc == 0 )); then
+        echo "${g}Gotovo.${n}"
+        [[ -n ${AFTER} ]] && echo "${AFTER}"
+    else
+        echo "${r}Nije uspelo${n} (poruka je iznad)."
+    fi
+    finish "${rc}"
+}
+
+case "${1:-}" in
+    --menu) menu ;;
+    ""|-h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *)
+        item "$1" || { echo "Nepoznata stavka: $1 (pogledaj forky-install --help)" >&2; exit 2; }
+        [[ -t 1 ]] || open_terminal "$1"
+        run_item "$1"
+        ;;
+esac

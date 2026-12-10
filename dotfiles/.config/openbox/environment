@@ -9,3 +9,14 @@ case ":${PATH}:" in
     *":${HOME}/.local/bin:"*) ;;
     *) export PATH="${HOME}/.local/bin:${PATH}" ;;
 esac
+
+# Programi instalirani u /opt (npr. DeaDBeeF u /opt/deadbeef/bin): svaka
+# /opt/<program>/bin fascikla ide na kraj PATH-a, posle sistemskih programa.
+for forky_dir in /opt/*/bin; do
+    [ -d "${forky_dir}" ] || continue
+    case ":${PATH}:" in
+        *":${forky_dir}:"*) ;;
+        *) export PATH="${PATH}:${forky_dir}" ;;
+    esac
+done
+unset forky_dir

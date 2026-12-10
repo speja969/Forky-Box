@@ -33,6 +33,7 @@ OPT_UPGRADE="ask"
 OPT_EXTRA_THEMES="ask"
 OPT_MODEM="ask"
 OPT_FIREWALL="ask"
+OPT_DEADBEEF="ask"
 OPT_VBOX_GA="no"
 LOG_FILE="/var/log/forky-box-install.log"
 
@@ -150,6 +151,17 @@ ask_questions() {
             OPT_MODEM=yes
         else
             OPT_MODEM=no
+        fi
+    fi
+
+    # DeaDBeeF (muzički plejer, nije u Debianu): pita se samo ako je .deb već preuzet;
+    # inače se instalira kasnije iz menija Install (dodatno).
+    if [[ ${OPT_DEADBEEF} == ask ]]; then
+        OPT_DEADBEEF=no
+        if compgen -G "${downloads}/deadbeef*.deb" >/dev/null \
+           || compgen -G "$(user_xdg_dir DOWNLOAD)/deadbeef*.deb" >/dev/null \
+           || compgen -G "${FB_DIR}/deadbeef*.deb" >/dev/null; then
+            ask_yes_no "Pronađen je DeaDBeeF .deb (muzički plejer). Instalirati ga?" d && OPT_DEADBEEF=yes
         fi
     fi
 
@@ -374,6 +386,13 @@ install_office() {
     esac
 }
 
+install_deadbeef() {
+    [[ ${OPT_DEADBEEF} == yes ]] || return 0
+    step "DeaDBeeF"
+    FORKY_USER="${TARGET_USER}" bash "${FB_DIR}/scripts/install_deadbeef.sh" \
+        || note "DeaDBeeF nije instaliran. Kasnije: meni Install (dodatno) → DeaDBeeF"
+}
+
 # =============================================================================
 # 5. Sistemska podešavanja
 # =============================================================================
@@ -405,6 +424,16 @@ install_system_files() {
     # Ikonica za ncmpcpp (u hicolor temu, ne direktno u /usr/share/icons)
     install -D -m 644 "${FB_DIR}/icons/ncmpcpp-48.png" /usr/local/share/icons/hicolor/48x48/apps/ncmpcpp.png
     install -D -m 644 "${FB_DIR}/icons/ncmpcpp-64.png" /usr/local/share/icons/hicolor/64x64/apps/ncmpcpp.png
+
+    # Skripte za naknadnu instalaciju (meni Install (dodatno) → forky-install),
+    # da rade i kad se fascikla ~/Forky-Box obriše.
+    local share=/usr/local/share/forky-box
+    install -d -m 755 "${share}"
+    rm -rf -- "${share:?}/scripts" "${share:?}/lib"
+    cp -r -- "${FB_DIR}/scripts" "${FB_DIR}/lib" "${share}/"
+    install -m 644 -- "${FB_DIR}/packages.list" "${share}/packages.list"
+    chown -R root:root "${share}"
+    chmod -R u=rwX,go=rX "${share}"
 }
 
 # Podrazumevani izgled za ceo sistem: važi za root prozore ("Otvori kao
@@ -506,45 +535,11 @@ configure_system_services() {
 configure_firewall() {
     step "Firewall (ufw)"
     if [[ ${OPT_FIREWALL} == no ]]; then
-        msg "Firewall nije uključen (po izboru). Kasnije: sudo ufw enable"
+        msg "Firewall nije uključen (po izboru). Kasnije: meni Install (dodatno) → Firewall"
         return 0
     fi
-    if ! command -v ufw >/dev/null 2>&1; then
-        warn "ufw nije instaliran; firewall nije podešen."
-        return 0
-    fi
-
-    # Sve dolazno zabranjeno, sve odlazno dozvoljeno. Odgovori na veze koje
-    # računar sam započne (web, ažuriranja, torrenti...) i dalje prolaze.
-    ufw default deny incoming >/dev/null
-    ufw default allow outgoing >/dev/null
-
-    # SSH server (Debian instaler: "SSH server"): dozvoljen, uz zaštitu od
-    # pogađanja lozinke (ufw limit: najviše 6 novih veza za 30 s sa iste adrese).
-    if [[ -x /usr/sbin/sshd ]]; then
-        local port ports
-        ports="$(/usr/sbin/sshd -T 2>/dev/null | awk '$1 == "port" { print $2 }' | sort -u)"
-        # sshd -T ne radi kad ssh nije pokrenut: tada pročitaj Port iz podešavanja.
-        [[ -n ${ports} ]] || ports="$(cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null \
-            | awk 'tolower($1) == "port" && $2 ~ /^[0-9]+$/ { print $2 }' | sort -u)"
-        [[ -n ${ports} ]] || ports=22
-        for port in ${ports}; do
-            if ufw limit "${port}/tcp" comment 'SSH' >/dev/null; then
-                msg "SSH (port ${port}) je dozvoljen, uz zaštitu od pogađanja lozinke."
-            else
-                warn "Nije uspelo pravilo za SSH (port ${port})."
-            fi
-        done
-    else
-        msg "SSH server nije instaliran; ako ga dodaš kasnije: sudo ufw limit ssh"
-    fi
-
-    ufw logging low >/dev/null
-    if ufw --force enable >/dev/null; then
-        msg "Firewall je uključen: dolazne veze zabranjene, odlazne dozvoljene (Settings → Firewall)."
-    else
-        warn "Firewall nije mogao da se uključi (sudo ufw enable)."
-    fi
+    bash "${FB_DIR}/scripts/setup_firewall.sh" \
+        || note "Firewall nije podešen. Kasnije: meni Install (dodatno) → Firewall"
 }
 
 configure_network_manager() {
@@ -719,6 +714,12 @@ configure_user_defaults() {
 configure_bashrc() {
     set_managed_block "${TARGET_HOME}/.bashrc" '# Ovaj blok održava Forky-Box (forky-box.sh); izmene van njega se čuvaju.
 case ":${PATH}:" in *":${HOME}/.local/bin:"*) ;; *) PATH="${HOME}/.local/bin:${PATH}" ;; esac
+# Programi iz /opt (npr. /opt/deadbeef/bin) na kraj PATH-a
+for forky_dir in /opt/*/bin; do
+    [[ -d ${forky_dir} ]] || continue
+    case ":${PATH}:" in *":${forky_dir}:"*) ;; *) PATH="${PATH}:${forky_dir}" ;; esac
+done
+unset forky_dir
 # Informacije o sistemu pri otvaranju terminala
 if [[ $- == *i* ]] && command -v debinfo >/dev/null 2>&1; then
     debinfo
@@ -760,6 +761,7 @@ main() {
     install_packages
     install_doublecmd
     install_office
+    install_deadbeef
     install_vbox_guest_additions
     install_system_files
     configure_system_defaults

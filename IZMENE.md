@@ -135,6 +135,12 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   veze zabranjene, odlazne dozvoljene, SSH dozvoljen sa `ufw limit` (port iz `sshd -T`, ili iz
   `sshd_config` kad ssh ne radi). Settings → Firewall (status) prikazuje trenutno stanje, a
   Settings → Firewall (opcije) objašnjava komande (`komanda --> šta radi`).
+* **Meni Install (dodatno)** (`forky-install`): naknadna instalacija svega što se pri instalaciji
+  preskoči — WPS, LibreOffice, Double Commander, DeaDBeeF, firewall, modem, Guest Additions, NVIDIA,
+  teme, Flatpak, Vim, yt-dlp; ✓ označava instalirano. Skripte se kopiraju u
+  `/usr/local/share/forky-box`. Logika firewall-a je premeštena u `scripts/setup_firewall.sh`.
+* **DeaDBeeF** (muzički plejer): `scripts/install_deadbeef.sh` iz `.deb`-a u `~/Downloads`, pitanje pri
+  instalaciji kad je `.deb` preuzet; **`/opt/*/bin` u PATH-u** (Openbox `environment` i `.bashrc`).
 * **ncmpcpp: Q (Shift+q) gasi sve** — zaustavi muziku, zatvori ncmpcpp i ugasi mpd (q samo
   zatvara ncmpcpp, a muzika svira dalje). mpd se ponovo pokreće sam, plejlista ostaje.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
