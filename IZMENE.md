@@ -121,6 +121,10 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   raspored. U Bullseye_Box-u je indikator (fbxkb sa `rs.png`) bio zakomentarisan, a fbxkb više ne
   postoji. Naslednik gxkb prikazuje zastave (latinica i ćirilica imaju istu) i troši ~80 MB;
   forky-kbd ~11 MB, samo python3 + libX11, a oznaku menja čim X javi promenu (bez proveravanja u krug).
+* **Uputstvo za ncmpcpp na srpskom** (`forky-ncmpcpp-help`, `~/.config/ncmpcpp/uputstvo.txt`):
+  u Openbox meniju je ncmpcpp sada podmeni (ncmpcpp / Uputstvo), a u ncmpcpp-u F2 prikazuje
+  uputstvo u istom prozoru. Tasteri su provereni u izvornom kodu ncmpcpp-a; prikazuje se i
+  trenutna fascikla sa muzikom iz mpd.conf.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.

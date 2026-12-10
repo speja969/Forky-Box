@@ -54,7 +54,10 @@
 		<menu id="apps-menu"/>
 		<separator/>
 		<item label="MPV Player"><action name="Execute"><command>mpv --player-operation-mode=pseudo-gui</command></action></item>
-		<item label="ncmpcpp"><action name="Execute"><command>x-terminal-emulator -T ncmpcpp -e ncmpcpp</command></action></item>
+		<menu id="ncmpcpp-menu" label="ncmpcpp">
+			<item label="ncmpcpp"><action name="Execute"><command>x-terminal-emulator -T ncmpcpp -e ncmpcpp</command></action></item>
+			<item label="Uputstvo (F2 u ncmpcpp-u)"><action name="Execute"><command>forky-ncmpcpp-help</command></action></item>
+		</menu>
 		<item label="VLC"><action name="Execute"><command>vlc</command></action></item>
 		<separator/>
 		<item label="Disks"><action name="Execute"><command>gnome-disks</command></action></item>

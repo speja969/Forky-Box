@@ -184,6 +184,10 @@ Fascikla sa muzikom se podešava automatski (`~/Muzika` ili `~/Music`). Ako hoć
 `music_directory` u `~/.config/mpd/mpd.conf` i `mpd_music_dir` u `~/.config/ncmpcpp/config`, pa
 pokreni `systemctl --user restart mpd`. U ncmpcpp-u taster `u` osvežava bazu, a `8` otvara vizualizator.
 
+**Uputstvo za ncmpcpp na srpskom** (fascikla sa muzikom, ekrani, plejlista, puštanje, kad nešto ne
+radi): desni klik na radnu površinu → **ncmpcpp → Uputstvo**, ili **F2** u samom ncmpcpp-u (q vraća
+nazad). Tekst je u `~/.config/ncmpcpp/uputstvo.txt` i možeš da ga dopuniš svojim beleškama.
+
 ---
 
 ## Dodatne skripte (`scripts/`)
@@ -225,8 +229,9 @@ packages.list         spisak paketa (po grupama)
 lib/common.sh         zajedničke funkcije
 bin/                  pomoćni programi -> /usr/local/bin
                       (debinfo, screeny, forky-screenshot, forky-wallpaper,
-                       forky-azote, forky-kbd, forky-logout,
-                       forky-compositor, forky-appmenu, conky-session)
+                       forky-azote, forky-kbd, forky-ncmpcpp-help,
+                       forky-logout, forky-compositor, forky-appmenu,
+                       conky-session)
 dotfiles/             podešavanja -> home korisnika
 themes/Forky-Dark/    Openbox tema
 wallpapers/           pozadine -> /usr/share/backgrounds/forky-box

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# forky-ncmpcpp-help — uputstvo za ncmpcpp na srpskom (Forky-Box)
+#
+# Iz menija (desni klik → ncmpcpp → Uputstvo) otvara poseban prozor terminala.
+# U ncmpcpp-u taster F2 (~/.config/ncmpcpp/bindings) prikazuje ga u istom
+# prozoru; q vraća nazad u ncmpcpp.
+# Tekst je u ~/.config/ncmpcpp/uputstvo.txt i može da se dopuni.
+
+set -u
+
+conf="${XDG_CONFIG_HOME:-${HOME}/.config}"
+guide="${conf}/ncmpcpp/uputstvo.txt"
+
+# Pokrenuto iz menija (nema terminala): otvori prozor terminala sa uputstvom.
+if [[ ! -t 1 ]]; then
+    exec x-terminal-emulator -T "ncmpcpp — uputstvo" -e forky-ncmpcpp-help
+fi
+
+if [[ ! -r ${guide} ]]; then
+    echo "Nema uputstva: ${guide}" >&2
+    read -r -p "Enter za izlaz " _
+    exit 1
+fi
+
+# Trenutna fascikla sa muzikom, iz podešavanja mpd-a
+music="$(sed -n 's/^[[:space:]]*music_directory[[:space:]]*"\(.*\)".*/\1/p' \
+    "${conf}/mpd/mpd.conf" 2>/dev/null | head -n 1)"
+music="${music/#\~/${HOME}}"
+[[ -n ${music} ]] || music="$(xdg-user-dir MUSIC 2>/dev/null)"
+[[ -n ${music} ]] || music="(nije podešena: ~/.config/mpd/mpd.conf)"
+
+esc=$'\e'
+y="${esc}[1;33m" c="${esc}[36m" g="${esc}[1;32m" n="${esc}[0m"
+
+# Naslovi žuto, tasteri (prva kolona, uvučena 2 razmaka) plavo, fascikla zeleno.
+# sed broji slova (UTF-8), ne bajtove, da ne preseče ↑ ↓ ← → ili č ć š.
+music_sed="$(printf '%s' "${music}" | sed 's/[&\\|]/\\&/g')"
+LC_ALL=C.UTF-8 sed \
+    -e "s|<MUZIKA>|${g}${music_sed}${n}|" \
+    -e "s/^\(══.*\)$/${y}\1${n}/" \
+    -e "s/^  \([^ ].\{0,13\}\)/  ${c}\1${n}/" \
+    "${guide}" \
+  | LESSCHARSET=utf-8 less -R -P ' ncmpcpp uputstvo — strelice / PgUp / PgDn listaju, q zatvara '

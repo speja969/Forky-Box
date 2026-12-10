@@ -1,0 +1,6 @@
+## Forky-Box: dodatni tasteri za ncmpcpp (podrazumevani ostaju isti).
+## Svi podrazumevani tasteri: F1 u ncmpcpp-u; uputstvo na srpskom: F2
+
+## F2: uputstvo na srpskom u istom prozoru (q vraća u ncmpcpp)
+def_key "f2"
+  run_external_console_command "forky-ncmpcpp-help"

@@ -1,0 +1,101 @@
+══ UPUTSTVO ZA NCMPCPP (Forky-Box) ═════════════════════════════════
+Strelice, PgUp/PgDn i razmaknica listaju; q zatvara uputstvo.
+Otvara se iz menija (desni klik na radnu površinu → ncmpcpp →
+Uputstvo) ili tasterom F2 u samom ncmpcpp-u.
+Fajl možeš da dopuniš svojim beleškama: ~/.config/ncmpcpp/uputstvo.txt
+
+══ 1. KAKO RADI ═════════════════════════════════════════════════════
+ncmpcpp je samo "daljinski upravljač". Muziku pušta mpd, servis koji
+se sam pokrene kad otvoriš ncmpcpp ili pritisneš Play na tastaturi.
+Muzika svira i kad zatvoriš ncmpcpp (q), sve do odjave.
+
+  Win + n         otvori ncmpcpp
+  Play/Pauza      tasteri za muziku rade i bez otvorenog ncmpcpp-a
+  F1              potpuna pomoć (engleski), F2 ovo uputstvo
+  q               izađi iz ncmpcpp-a (muzika svira dalje)
+
+══ 2. FASCIKLA SA MUZIKOM ═══════════════════════════════════════════
+Tvoja fascikla sa muzikom:  <MUZIKA>
+
+Kopiraj muziku tamo, najbolje po fasciklama Izvođač/Album/pesme.
+mpd sam primeti nove pesme; ako ih ne vidiš, u ncmpcpp-u pritisni u
+(osveži bazu), pa ih nađi na ekranu 2 (fajlovi) ili 4 (biblioteka).
+
+Druga fascikla (npr. na drugom disku), u četiri koraka:
+   1. ~/.config/mpd/mpd.conf     music_directory "/nova/putanja"
+   2. ~/.config/ncmpcpp/config   mpd_music_dir = /nova/putanja
+   3. u terminalu:  systemctl --user restart mpd
+   4. u ncmpcpp-u pritisni  u
+
+══ 3. EKRANI (brojevi iznad slova) ══════════════════════════════════
+  1               plejlista: šta svira i šta sledi
+  2               fajlovi: fascikla sa muzikom
+  3               pretraga
+  4               biblioteka: izvođač → album → pesma
+  5               sačuvane plejliste
+  6               izmena tagova (naziv, izvođač, album...)
+  7               izlazi zvuka
+  8               vizualizator (razmaknica menja izgled)
+  =               sat
+  Tab             sledeći ekran (Shift+Tab prethodni)
+
+══ 4. KRETANJE ══════════════════════════════════════════════════════
+  ↑ ↓             gore / dole
+  PgUp PgDn       strana gore / dole
+  Home End        početak / kraj liste
+  Enter           uđi u fasciklu / pusti pesmu
+  Backspace       nazad u fasciklu iznad
+  / ?             traži napred / nazad
+  . ,             sledeći / prethodni pogodak
+  Ctrl+F          prikaži samo ono što odgovara filteru
+  o               skoči na pesmu koja svira
+
+══ 5. PRAVLJENJE PLEJLISTE ══════════════════════════════════════════
+Najčešće: 2 ili 4 → izaberi album ili pesmu → razmaknica → 1 → Enter.
+
+  razmaknica      dodaj pesmu, album ili fasciklu u plejlistu
+  Enter           (na ekranu 2) dodaj pesmu i odmah je pusti
+  Insert          označi više stavki ...
+  a               ... pa dodaj označene (pita gde)
+  Delete          izbaci pesmu iz plejliste
+  c               isprazni plejlistu
+  m n             pomeri pesmu gore / dole
+  Z               promešaj plejlistu
+  S               sačuvaj plejlistu pod imenom (vidi ekran 5)
+
+══ 6. PUŠTANJE ══════════════════════════════════════════════════════
+  Enter           (na ekranu 1) pusti izabranu pesmu
+  p               pauza / nastavi
+  s               stop
+  > <             sledeća / prethodna pesma
+  f b             premotaj napred / nazad
+  g               skoči na zadato vreme u pesmi
+  + -             jačina zvuka (na ekranu 1 i strelice ← →)
+  r               ponavljanje (repeat)
+  z               nasumično (random)
+  y               samo jedna pesma (single)
+  R               briši pesmu iz plejliste posle puštanja (consume)
+  x               pretapanje pesama (crossfade)
+
+Uključene opcije pišu gore desno, npr. [rz]: r ponavljanje, z nasumično,
+s jedna pesma, c consume, x pretapanje, U baza se osvežava.
+
+══ 7. JOŠ POKOJA SITNICA ════════════════════════════════════════════
+  i               podaci o pesmi
+  l               tekst pesme (preuzima se sa interneta)
+  e               izmeni tagove izabrane pesme
+  u               osveži bazu (posle dodavanja muzike)
+  \               klasičan / alternativni izgled zaglavlja
+  |               miš uključen / isključen
+
+Muzika iz terminala, bez ncmpcpp-a:
+   mpc toggle          pauza / nastavi
+   mpc next / prev     sledeća / prethodna
+   mpc volume 70       jačina zvuka na 70%
+   mpc update          osveži bazu
+
+══ 8. KAD NEŠTO NE RADI ═════════════════════════════════════════════
+"Connection refused" ili ništa ne svira — u terminalu:
+   systemctl --user restart mpd.socket mpd
+Nema zvuka: Win + v (jačina, izlazi zvuka); u ncmpcpp-u ekran 7.
+Ne vidiš nove pesme: u (ili mpc update), pa ekran 2 ili 4.
