@@ -76,7 +76,7 @@
     </font>
     <font place="MenuHeader">
       <name>Arial</name>
-      <size>13</size>
+      <size>12</size>
       <!-- font size in points -->
       <weight>Bold</weight>
       <!-- 'bold' or 'normal' -->
