@@ -607,7 +607,6 @@ install_dotfiles() {
             fill_placeholders "${tmp}" "HOME=${TARGET_HOME}" "USER=${TARGET_USER}" \
                 "MUSIC_DIR=${MUSIC_DIR}" "WALLPAPER=${DEFAULT_WALLPAPER}"
         fi
-        [[ ${rel} == .config/openbox/menu.xml ]] && write_office_menu "${tmp}"
         user_install_file "${tmp}" "${dst}" "${mode}"
     done < <(find "${FB_DIR}/dotfiles" -type f -print0)
     rm -f -- "${tmp}"
@@ -616,32 +615,6 @@ install_dotfiles() {
     configure_user_services
     configure_user_defaults
     configure_bashrc
-}
-
-# Ubacuje stavke za izabrani kancelarijski paket u Openbox meni (FAJL).
-write_office_menu() {
-    local menu="$1" office_items="" tmp
-    case "${OPT_OFFICE}" in
-        wps)
-            office_items='		<item label="WPS Writer"><action name="Execute"><command>wps</command></action></item>
-		<item label="WPS Spreadsheets"><action name="Execute"><command>et</command></action></item>
-		<item label="WPS Presentation"><action name="Execute"><command>wpp</command></action></item>
-		<item label="WPS PDF"><action name="Execute"><command>wpspdf</command></action></item>
-		<separator/>'
-            ;;
-        libreoffice)
-            office_items='		<item label="LibreOffice Writer"><action name="Execute"><command>libreoffice --writer</command></action></item>
-		<item label="LibreOffice Calc"><action name="Execute"><command>libreoffice --calc</command></action></item>
-		<item label="LibreOffice Impress"><action name="Execute"><command>libreoffice --impress</command></action></item>
-		<separator/>'
-            ;;
-    esac
-    tmp="$(mktemp)"
-    awk -v items="${office_items}" '
-        /@OFFICE_MENU@/ { if (items != "") print items; next }
-        { print }
-    ' "${menu}" > "${tmp}" && cat "${tmp}" > "${menu}"
-    rm -f -- "${tmp}"
 }
 
 install_geany_colorschemes() {

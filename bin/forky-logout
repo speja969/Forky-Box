@@ -1,8 +1,22 @@
 #!/usr/bin/env bash
-# forky-logout — meni za odjavu/gašenje (Win + x), zamena za obsession-logout.
-# Gašenje i restart idu preko systemd/logind, pa ne traže sudo lozinku.
+# forky-logout — prozor za izlaz (Super + x i stavka Exit u Openbox meniju).
+#
+# Otvara obsession-logout (paket obsession): zatamni ekran i ponudi Shutdown,
+# Reboot, Suspend, Hibernate i Logout. Prikazuje samo ono što sistem (logind)
+# dozvoljava, a gašenje i restart ne traže sudo lozinku.
+# Zaključavanje ekrana je na Super + l.
+#
+# Ako obsession nije instaliran (sudo apt install obsession), koristi se
+# stari dmenu meni.
 
 set -u
+
+lock_file="${XDG_RUNTIME_DIR:-/tmp}/forky-logout-${UID}.lock"
+
+if command -v obsession-logout >/dev/null 2>&1; then
+    # Samo jedan prozor: drugi pritisak na Super + x dok je prozor otvoren ne radi ništa.
+    exec flock -n "${lock_file}" obsession-logout "$@"
+fi
 
 options=$'Lock\nLog out\nSuspend\nHibernate\nReboot\nShut down'
 
@@ -10,7 +24,7 @@ if command -v dmenu >/dev/null 2>&1; then
     choice="$(printf '%s\n' "${options}" | dmenu -i -p 'Exit:' -fn 'Ubuntu-11' \
         -nb '#16181b' -nf '#c5c8c6' -sb '#d70a53' -sf '#ffffff')"
 else
-    echo "dmenu nije instaliran (paket suckless-tools)." >&2
+    echo "Nisu instalirani ni obsession ni dmenu (sudo apt install obsession)." >&2
     exit 1
 fi
 

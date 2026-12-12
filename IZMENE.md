@@ -19,7 +19,7 @@ Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je
 | `folder=$(/home/.../.themes)` | Pokušava da *izvrši* direktorijum, pa je `$folder` prazan. DT tema se klonirala u `~/.scripts`, a Openbox tema iz `rc.xml` nije postojala. | Openbox tema **Forky-Dark** je u repozitorijumu. DT tema je opciona i ide u `~/.themes`. |
 | mpd / ncmpcpp | Sistemski mpd je slušao na portu 6600 sa `/etc/mpd.conf`. ncmpcpp je tražio port 6601. Korisnički `~/.mpd/mpd.conf` nije koristio niko. | Sistemski servis se gasi, a uključuje se korisnički (`systemctl --user`). Port je 6600, a fascikla sa muzikom se postavlja automatski. |
 | `.ncmpcpp/config`, prva linija | `% egrep -v '^#' .ncmpcpp/config` je ostatak komande i nije ispravno podešavanje. | Novi config za ncmpcpp 0.9 (`visualizer_data_source` umesto `visualizer_fifo_path`). |
-| Meni „Exit“ i `Win + x` | Pozivaju `obsession-logout`, koji nije instaliran. | `forky-logout` (dmenu) i Exit podmeni (gašenje preko systemd-a, bez sudo). |
+| Meni „Exit“ i `Win + x` | Pozivaju `obsession-logout`, koji nije instaliran. | Paket `obsession` se sada instalira: `Win + x` i stavka Exit otvaraju obsession-logout (`forky-logout`; dmenu ostaje kao rezerva). Gašenje preko logind-a, bez sudo. |
 | Meni „Applications“ i „OBmenu“ | Pozivaju `obamenu` i `obmenu` (ne postoje od Debiana 10). | `forky-appmenu`: aplikacije sa ikonicama, po kategorijama, uključujući Flatpak. |
 | `rc.xml` | Zalutalo `5` u `<mousebind …>5`, uključen nepostojeći `debian-menu.xml`. | Očišćeno, XML proveren. |
 | `xdg-mime …` i `chmod … ~/.config` pod `sudo` | Pod `sudo` `~` i xdg-mime rade sa **root-ovim** home-om. Podešavanje nikad nije stiglo do korisnika. | Sve korisničko se radi kao korisnik (`sudo -u`). Korisnik se uzima iz `SUDO_USER`, ne iz `logname`. |
@@ -77,7 +77,8 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
 ## Novo
 
 * **forky-appmenu**: Openbox meni sa svim instaliranim aplikacijama, sa ikonicama iz teme,
-  nazivima na srpskom ako ih program ima i keširanjem.
+  nazivima na srpskom ako ih program ima i keširanjem. `--group Office` / `--group Multimedia`
+  daju samo jednu grupu (podmeniji Office i Multimedia u glavnom meniju).
 * **forky-compositor**: picom sa glx-om na pravoj grafičkoj kartici. U virtuelnoj mašini i uz
   softversko crtanje (llvmpipe) se ne pokreće sam: na probi u VirtualBox-u prozori su pri
   pomeranju postajali providni, a sa 3D ubrzanjem kursor je kasnio nekoliko sekundi.

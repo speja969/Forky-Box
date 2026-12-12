@@ -30,43 +30,37 @@
 		<item label="Reconfigure Openbox"><action name="Reconfigure"/></item>
 	</menu>
 
-	<menu id="exit-menu" label="Exit">
-		<item label="Lock screen"><action name="Execute"><command>xscreensaver-command -lock</command></action></item>
-		<item label="Log out"><action name="Exit"><prompt>yes</prompt></action></item>
-		<item label="Suspend"><action name="Execute"><command>sh -c "xscreensaver-command -lock; sleep 1; systemctl suspend"</command></action></item>
-		<item label="Reboot"><action name="Execute"><prompt>Reboot the computer?</prompt><command>systemctl reboot</command></action></item>
-		<item label="Shut down"><action name="Execute"><prompt>Shut down the computer?</prompt><command>systemctl poweroff</command></action></item>
-	</menu>
+	<!-- Kancelarijski programi i multimedija: grupe iz forky-appmenu, pa se menjaju same
+	     kad se nešto instalira (npr. WPS ili LibreOffice iz menija Install). -->
+	<menu id="office-menu" label="Office" execute="forky-appmenu --group Office"/>
+	<menu id="multimedia-menu" label="Multimedia" execute="forky-appmenu --group Multimedia"/>
 
 	<menu id="root-menu" label="Forky-Box">
 		<item label="Terminator"><action name="Execute"><command>x-terminal-emulator</command></action></item>
-		<item label="URxvt"><action name="Execute"><command>urxvtcd</command></action></item>
-		<item label="Web browser"><action name="Execute"><command>x-www-browser</command></action></item>
-		<item label="Synaptic"><action name="Execute"><command>synaptic-pkexec</command></action></item>
-		<item label="htop"><action name="Execute"><command>x-terminal-emulator -T 'htop task manager' -e htop</command></action></item>
-		<separator/>
+		<item label="Firefox"><action name="Execute"><command>x-www-browser</command></action></item>
 		<item label="PCManFM-Qt"><action name="Execute"><command>pcmanfm-qt</command></action></item>
-		<item label="Double Commander"><action name="Execute"><command>doublecmd</command></action></item>
-		<item label="Ranger"><action name="Execute"><command>x-terminal-emulator -T 'ranger file manager' -e ranger</command></action></item>
-		<separator/>
 		<item label="Geany"><action name="Execute"><command>geany</command></action></item>
-		<item label="Mousepad"><action name="Execute"><command>mousepad</command></action></item>
 		<separator/>
-		<!-- @OFFICE_MENU@ -->
+		<menu id="office-menu"/>
+		<separator/>
 		<menu id="apps-menu"/>
 		<separator/>
+		<menu id="multimedia-menu"/>
+		<item label="VLC"><action name="Execute"><command>vlc</command></action></item>
 		<item label="MPV Player"><action name="Execute"><command>mpv --player-operation-mode=pseudo-gui</command></action></item>
 		<menu id="ncmpcpp-menu" label="ncmpcpp">
 			<item label="ncmpcpp"><action name="Execute"><command>x-terminal-emulator -T ncmpcpp -e ncmpcpp</command></action></item>
 			<item label="Uputstvo (F2 u ncmpcpp-u)"><action name="Execute"><command>forky-ncmpcpp-help</command></action></item>
 		</menu>
-		<item label="VLC"><action name="Execute"><command>vlc</command></action></item>
 		<separator/>
 		<item label="Disks"><action name="Execute"><command>gnome-disks</command></action></item>
+		<item label="htop"><action name="Execute"><command>x-terminal-emulator -T 'htop task manager' -e htop</command></action></item>
+		<item label="Synaptic"><action name="Execute"><command>synaptic-pkexec</command></action></item>
+		<separator/>
 		<menu id="settings-menu"/>
 		<menu id="install-menu" label="Install (dodatno)" execute="forky-install --menu"/>
-		<separator/>
-		<menu id="exit-menu"/>
+		<!-- Prozor za izlaz: obsession-logout (isto i Super + x) -->
+		<item label="Exit"><action name="Execute"><command>forky-logout</command></action></item>
 	</menu>
 
 </openbox_menu>

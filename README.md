@@ -100,7 +100,8 @@ Zbog toga je link u Bullseye_Box-u prestao da radi.
 * **LibreOffice:** instalira se iz Debiana, zajedno sa srpskim prevodom i rečnikom.
 * Drugi paket može da se doda i kasnije: meni **Install (dodatno)**.
 
-Openbox meni dobija stavke za paket koji izabereš.
+U Openbox meniju, podmeni **Office** prikazuje ono što je instalirano (WPS ili LibreOffice); dok nema
+nijednog, nudi instalaciju.
 
 ## Double Commander
 
@@ -122,7 +123,7 @@ sudo apt install doublecmd-qt
 |---|---|---|---|---|
 | `Win + m` | dmenu (pokretanje programa) | | `Win + d` | prikaži radnu površinu |
 | `Win + r` | gmrun | | `Win + l` | zaključaj ekran |
-| `Win + Space` | Openbox meni | | `Win + x` | meni za odjavu i gašenje |
+| `Win + Space` | Openbox meni | | `Win + x` | prozor za izlaz (obsession-logout) |
 | `Win + t` | Terminator | | `Win + Esc` | ubij prozor (xkill) |
 | `Win + f` | PCManFM-Qt | | `Win + ←/→/↑/↓` | prozor na levu/desnu/gornju/donju polovinu |
 | `Win + Enter` | preko celog ekrana / nazad | | `Alt + Num 1-9` | prozor u polovinu ili ugao ekrana |

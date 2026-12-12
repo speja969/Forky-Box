@@ -7,6 +7,10 @@ GTK teme ikonica. Zamenjuje obmenu-generator (koji nije u Debianu) i obamenu.
 
 Upotreba u ~/.config/openbox/menu.xml:
     <menu id="apps-menu" label="Applications" execute="forky-appmenu"/>
+    <menu id="office-menu" label="Office" execute="forky-appmenu --group Office"/>
+
+--group GRUPA daje samo programe jedne grupe (Office, Multimedia, Internet...),
+bez podmenija — za posebne podmenije u glavnom meniju.
 
 Rezultat se kešira u ~/.cache/forky-appmenu/ i osvežava se sam kad se
 promeni neki .desktop fajl ili tema ikonica.
@@ -18,7 +22,7 @@ import shlex
 import sys
 from xml.sax.saxutils import escape, quoteattr
 
-VERSION = "1"
+VERSION = "2"
 TERMINAL = "x-terminal-emulator -e"
 
 # (naziv u meniju, ikonica kategorije, XDG kategorije) — redosled je prioritet
@@ -287,34 +291,55 @@ def group_of(app):
     return "Other"
 
 
-def build_menu():
+# Šta prikazati kad je grupa prazna (npr. Office pre instalacije WPS-a/LibreOffice-a)
+EMPTY_HINTS = {
+    "Office": [("Install WPS Office...", "forky-install wps"),
+               ("Install LibreOffice...", "forky-install libreoffice")],
+}
+
+
+def app_items(icons, items):
+    out = []
+    for app in sorted(items, key=lambda a: a["label"].casefold()):
+        icon = icons.find(app["icon"])
+        icon_attr = f" icon={quoteattr(icon)}" if icon else ""
+        out.append(
+            f'<item label={quoteattr(app["label"].replace("_", "__"))}{icon_attr}>'
+            f'<action name="Execute"><command>{escape(app["command"])}</command></action></item>'
+        )
+    return out
+
+
+def build_menu(only=None):
     icons = IconFinder()
     grouped = {label: [] for label, _i, _k in GROUPS}
     for app in collect_apps():
         grouped[group_of(app)].append(app)
 
     out = ["<openbox_pipe_menu>"]
-    for label, cat_icon, _keys in GROUPS:
-        items = sorted(grouped[label], key=lambda a: a["label"].casefold())
-        if not items:
-            continue
-        icon = icons.find(cat_icon)
-        icon_attr = f" icon={quoteattr(icon)}" if icon else ""
-        out.append(f'<menu id={quoteattr("forky-apps-" + label)} label={quoteattr(label)}{icon_attr}>')
-        for app in items:
-            icon = icons.find(app["icon"])
+    if only is not None:
+        out += app_items(icons, grouped.get(only, []))
+        if len(out) == 1:
+            hints = EMPTY_HINTS.get(only, []) if in_path("forky-install") else []
+            out.append(f'<separator label={quoteattr("(nothing installed)")}/>')
+            for label, command in hints:
+                out.append(f'<item label={quoteattr(label)}><action name="Execute">'
+                           f'<command>{escape(command)}</command></action></item>')
+    else:
+        for label, cat_icon, _keys in GROUPS:
+            if not grouped[label]:
+                continue
+            icon = icons.find(cat_icon)
             icon_attr = f" icon={quoteattr(icon)}" if icon else ""
-            out.append(
-                f'<item label={quoteattr(app["label"].replace("_", "__"))}{icon_attr}>'
-                f'<action name="Execute"><command>{escape(app["command"])}</command></action></item>'
-            )
-        out.append("</menu>")
+            out.append(f'<menu id={quoteattr("forky-apps-" + label)} label={quoteattr(label)}{icon_attr}>')
+            out += app_items(icons, grouped[label])
+            out.append("</menu>")
     out.append("</openbox_pipe_menu>")
     return "\n".join(out) + "\n"
 
 
-def cache_key():
-    h = hashlib.sha1(VERSION.encode())
+def cache_key(only=None):
+    h = hashlib.sha1(f"{VERSION}:{only or ''}".encode())
     paths = []
     for base in xdg_data_dirs():
         paths.append(os.path.join(base, "applications"))
@@ -338,11 +363,21 @@ def cache_key():
 
 
 def main():
-    use_cache = "--no-cache" not in sys.argv
+    args = sys.argv[1:]
+    use_cache = "--no-cache" not in args
+    only = None
+    if "--group" in args:
+        i = args.index("--group")
+        names = [label for label, _i, _k in GROUPS]
+        if i + 1 >= len(args) or args[i + 1] not in names:
+            sys.stderr.write("Upotreba: forky-appmenu [--group " + "|".join(names) + "] [--no-cache]\n")
+            sys.exit(2)
+        only = args[i + 1]
     cache_dir = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "forky-appmenu")
-    cache_file = os.path.join(cache_dir, "menu.xml")
-    key_file = os.path.join(cache_dir, "key")
-    key = cache_key() if use_cache else ""
+    suffix = f"-{only}" if only else ""
+    cache_file = os.path.join(cache_dir, f"menu{suffix}.xml")
+    key_file = os.path.join(cache_dir, f"key{suffix}")
+    key = cache_key(only) if use_cache else ""
     if use_cache:
         try:
             with open(key_file, encoding="utf-8") as fh:
@@ -352,7 +387,7 @@ def main():
                     return
         except OSError:
             pass
-    menu = build_menu()
+    menu = build_menu(only)
     sys.stdout.write(menu)
     if use_cache:
         try:
