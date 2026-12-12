@@ -21,16 +21,16 @@ QHeaderView {
     color: palette(window-text);
 }
 
-/* Meni na desni klik: tamnija zelena slova i okvir 1 px iste boje, jer mu je
+/* Meni na desni klik: prigušena zelena slova i okvir 1 px iste boje, jer mu je
  * pozadina ista kao pozadina prozora. Stavka pod mišem: bela na plavoj.
  * Druge isprobane nijanse (kontrast prema pozadini menija):
  *   #50fa7b  retro-zelena, kao Terminator (8,0:1) — previše drečava
- *   #4cd472  prigušena (5,7:1)
- *   #3fbf6a  tamnija (4,6:1)  <- izabrana
+ *   #4cd472  prigušena (5,7:1)  <- izabrana
+ *   #3fbf6a  tamnija (4,6:1)
  *   #6abf86  mat (4,9:1)
  * Za promenu zameni boju na oba mesta ispod. */
 QMenu {
-    color: #3fbf6a;
+    color: #4cd472;
     selection-color: #ffffff;
-    border: 1px solid #3fbf6a;
+    border: 1px solid #4cd472;
 }
