@@ -61,7 +61,7 @@ Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je
 | doublecmd-common | **doublecmd-qt6** iz upstream repoa | izbačen iz Forky-ja (GTK2); sam `-common` nije imao program |
 | conky | **conky-all** | `conky` je sada samo izvorni paket; conky-all zbog polutransparentne pozadine (cairo) |
 | obmenu-generator, obamenu | **forky-appmenu** | nije u Debianu |
-| dt-dark-theme (git) | **Forky-Dark** (u repou) | DT repo je arhiviran; i dalje je dostupan kao opcija |
+| dt-dark-theme (git) | **dt-dark-theme** (Openbox deo, u repou) | DT repo je arhiviran, zato je Openbox deo teme kopiran u repo i podrazumevan je (kao u Bullseye_Box-u). Crvena **Forky-Dark** ostaje u ObConf-u. |
 
 ## Lakši sistem (po uzoru na Lilidog)
 

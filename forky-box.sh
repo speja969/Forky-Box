@@ -411,10 +411,15 @@ install_system_files() {
         rm -f /usr/bin/debinfo
     fi
 
-    # Openbox tema
-    rm -rf /usr/share/themes/Forky-Dark
-    cp -r -- "${FB_DIR}/themes/Forky-Dark" /usr/share/themes/
-    chmod -R u=rwX,go=rX /usr/share/themes/Forky-Dark
+    # Openbox teme: dt-dark-theme (podrazumevana) i Forky-Dark
+    local theme name
+    for theme in "${FB_DIR}"/themes/*/; do
+        name="$(basename -- "${theme}")"
+        rm -rf -- "/usr/share/themes/${name:?}"
+        cp -r -- "${theme%/}" /usr/share/themes/
+        chown -R root:root "/usr/share/themes/${name}"
+        chmod -R u=rwX,go=rX "/usr/share/themes/${name}"
+    done
 
     # Pozadine
     install -d -m 755 /usr/share/backgrounds/forky-box

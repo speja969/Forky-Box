@@ -154,7 +154,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 
 | Namena | Program | Napomena |
 |---|---|---|
-| Prozori | Openbox, ObConf | tema **Forky-Dark** (u repozitorijumu) |
+| Prozori | Openbox, ObConf | tema **dt-dark-theme** (DT, zelena; kao u Bullseye_Box-u), u ObConf-u i **Forky-Dark** (crvena) |
 | Panel | tint2 | kalendar na klik na sat (gsimplecal) |
 | Kompozitor | **picom** | zamena za compton, sam bira glx ili xrender |
 | Prijava | LightDM + GTK greeter | Arc-Dark, Papirus-Dark, pozadina |
@@ -287,7 +287,7 @@ bin/                  pomoćni programi -> /usr/local/bin
                        forky-install, forky-logout, forky-compositor,
                        forky-appmenu, conky-session)
 dotfiles/             podešavanja -> home korisnika
-themes/Forky-Dark/    Openbox tema
+themes/               Openbox teme: dt-dark-theme (podrazumevana), Forky-Dark
 wallpapers/           pozadine -> /usr/share/backgrounds/forky-box
 scripts/              dodatne instalacije
 docs/                 saveti i slika ekrana
