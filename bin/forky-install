@@ -117,7 +117,10 @@ menu() {
     for group in "Programi:wps libreoffice doublecmd deadbeef" \
                  "Sistem:firewall modem vbox nvidia" \
                  "Dodaci:themes flatpak vim ytdlp"; do
+        # Naslov grupe između dve linije
+        echo '<separator/>'
         echo "<separator label=\"${group%%:*}\"/>"
+        echo '<separator/>'
         for key in ${group#*:}; do
             [[ ${key} == vbox ]] && ! in_vbox && continue
             [[ ${key} == nvidia ]] && ! has_nvidia && continue
