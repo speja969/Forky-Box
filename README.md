@@ -137,6 +137,11 @@ sudo apt install doublecmd-qt
 
 Multimedijalni tasteri (jačina zvuka, play/pauza, sledeća/prethodna) rade odmah.
 
+Svaki novi prozor programa otvara se **na sredini ekrana, veličine 2/3** širine i visine
+(bez panela). Odatle ga tasterima iznad šalješ gde hoćeš. Dijalozi (Save as, lozinke, poruke)
+ostaju svoje veličine. Pravilo je na kraju `~/.config/openbox/rc.xml` (odeljak `<applications>`),
+zajedno sa izuzecima (gmrun, prozor za izlaz, Firefox slika-u-slici).
+
 U panelu, levo od sata, piše trenutni raspored tastature: **EN**, **LAT** ili **ĆIR**. Klik na
 oznaku prebacuje na sledeći raspored (desni klik i točkić nazad), a menja se i na `Alt + Shift`.
 

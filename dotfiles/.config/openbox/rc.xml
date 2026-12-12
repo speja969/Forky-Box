@@ -1054,5 +1054,36 @@
 
   # end of the example
 -->
+    <!-- Forky-Box: svaki novi običan prozor se otvara na sredini ekrana, veličine
+         2/3 širine i 2/3 visine radne površine (bez panela). Posle ga premeštaš kako
+         hoćeš (Win + strelice, Alt + numerička). Dijalozi (Save as, lozinka, poruke)
+         nisu "normal" prozori, pa ostaju svoje veličine i mesta.
+         Kad prozor odgovara više pravila, za veličinu važi poslednje: izuzeci ispod
+         zadržavaju svoju veličinu (i dalje su na sredini). -->
+    <application class="*" type="normal">
+      <position force="yes">
+        <x>center</x>
+        <y>center</y>
+      </position>
+      <size>
+        <width>2/3</width>
+        <height>2/3</height>
+      </size>
+    </application>
+    <!-- Izuzeci: mali prozori koji treba da ostanu svoje veličine -->
+    <application class="Gmrun">
+      <size><width>default</width><height>default</height></size>
+    </application>
+    <application class="Obsession-logout">
+      <size><width>default</width><height>default</height></size>
+    </application>
+    <!-- Firefox slika-u-slici (video): svoja veličina, donji desni ugao -->
+    <application role="PictureInPicture">
+      <size><width>default</width><height>default</height></size>
+      <position force="yes">
+        <x>-20</x>
+        <y>-20</y>
+      </position>
+    </application>
   </applications>
 </openbox_config>
