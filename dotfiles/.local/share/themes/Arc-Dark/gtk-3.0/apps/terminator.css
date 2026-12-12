@@ -1,31 +1,32 @@
-/* Forky-Box: meni Terminatora (desni klik) — veća i žuta slova.
+/* Forky-Box: meni Terminatora (desni klik) — veća i zelena slova.
  *
  * Terminator sam učitava ~/.local/share/themes/<GTK tema>/gtk-3.0/apps/terminator.css,
  * pa ovo važi samo za Terminator; ostali programi i tema Arc-Dark ostaju isti.
  * Ako promeniš GTK temu, premesti ovaj fajl u fasciklu sa imenom nove teme.
  * Izmena se vidi kad zatvoriš SVE prozore Terminatora i otvoriš novi.
  */
-@define-color forky_yellow #f4ea07;
+/* Zelena kao prompt u terminalu (Dracula zelena, boja 2 u paleti Terminatora). */
+@define-color forky_green #50fa7b;
 
 /* Veličina slova (GTK font je Ubuntu 10). */
 menu, .menu, .context-menu {
     font-size: 11pt;
 }
 
-/* Stavke: žuta (boja conky-ja), prečice malo tamnije. */
+/* Stavke: zelena, prečice malo tamnije. */
 menu menuitem, menu menuitem label {
-    color: @forky_yellow;
+    color: @forky_green;
 }
 menu menuitem accelerator {
-    color: alpha(@forky_yellow, 0.6);
+    color: alpha(@forky_green, 0.6);
 }
 
 /* Nedostupne stavke (npr. Copy bez označenog teksta) ostaju prigušene. */
 menu menuitem:disabled, menu menuitem:disabled label, menu menuitem:disabled accelerator {
-    color: alpha(@forky_yellow, 0.35);
+    color: alpha(@forky_green, 0.35);
 }
 
-/* Stavka pod mišem: bela na plavoj podlozi teme (žuta na plavoj se slabo čita). */
+/* Stavka pod mišem: bela na plavoj podlozi teme (zelena na plavoj se slabo čita). */
 menu menuitem:hover, menu menuitem:hover label, menu menuitem:hover accelerator {
     color: #ffffff;
 }
