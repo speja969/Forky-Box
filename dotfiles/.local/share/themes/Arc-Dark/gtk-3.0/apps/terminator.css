@@ -1,4 +1,4 @@
-/* Forky-Box: meni Terminatora (desni klik) — veća i zelena slova.
+/* Forky-Box: meni Terminatora (desni klik) — veća i zelena slova sa senkom.
  *
  * Terminator sam učitava ~/.local/share/themes/<GTK tema>/gtk-3.0/apps/terminator.css,
  * pa ovo važi samo za Terminator; ostali programi i tema Arc-Dark ostaju isti.
@@ -21,9 +21,15 @@ menu menuitem accelerator {
     color: alpha(@forky_green, 0.6);
 }
 
-/* Nedostupne stavke (npr. Copy bez označenog teksta) ostaju prigušene. */
+/* Tamna senka 1 px dole-desno: slova se jasnije odvajaju od pozadine. */
+menu menuitem label, menu menuitem accelerator {
+    text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.9);
+}
+
+/* Nedostupne stavke (npr. Copy bez označenog teksta) ostaju prigušene, bez senke. */
 menu menuitem:disabled, menu menuitem:disabled label, menu menuitem:disabled accelerator {
     color: alpha(@forky_green, 0.35);
+    text-shadow: none;
 }
 
 /* Stavka pod mišem: bela na plavoj podlozi teme (zelena na plavoj se slabo čita). */
