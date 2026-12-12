@@ -3,7 +3,7 @@
 # Meni je po uzoru na DT Dark Theme (njen Openbox deo je „Mabox superdesk“,
 # Daniel Napora): široki okvir u boji pozadine kao unutrašnja margina i
 # separatori u boji akcenta.
-# Slaže se sa GTK temom Arc-Dark i ikonicama Papirus-Dark.
+# Slaže se sa GTK temom Arc-Dark i ikonicama Oxygen ili Papirus-Dark.
 # Dugmad koriste ugrađene Openbox oblike, pa tema nema .xbm fajlove.
 
 # --- Dimenzije --------------------------------------------------------------

@@ -162,8 +162,8 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Prozori | Openbox, ObConf | tema **dt-dark-theme** (DT, zelena; kao u Bullseye_Box-u), u ObConf-u i **Forky-Dark** (crvena) |
 | Panel | tint2 | kalendar na klik na sat (gsimplecal) |
 | Kompozitor | **picom** | zamena za compton, sam bira glx ili xrender |
-| Prijava | LightDM + GTK greeter | Arc-Dark, Papirus-Dark, pozadina |
-| Teme | Arc-Dark, Papirus-Dark, Numix | Qt programi prate GTK temu |
+| Prijava | LightDM + GTK greeter | Arc-Dark, Oxygen ikonice, pozadina |
+| Teme | Arc-Dark; ikonice **Oxygen** (KDE), Papirus-Dark, Numix | Qt programi prate GTK temu; tema ikonica se menja u lxappearance |
 | Pozadina | **Azote** + feh | zamena za nitrogen; Settings → Wallpaper (Azote) otvara kolekciju iz Bullseye_Box-a (`/usr/share/backgrounds/forky-box`: pixabay + debian). Posle promene rezolucije pozadina se sama prilagodi (forky-wallpaper), ručno: Settings → Restart wallpaper |
 | Terminal | **Terminator** (podrazumevani), urxvt | Dracula boje, JetBrains Mono; meni na desni klik sa većim zelenim slovima i senkom |
 | Fajlovi | PCManFM-Qt, Double Commander, ranger | desni klik: **Otvori kao administrator**, **Uredi kao administrator**, **Dodaj u ncmpcpp**, **Pusti u ncmpcpp-u** |

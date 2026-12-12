@@ -25,6 +25,7 @@ source "${FB_DIR}/lib/common.sh"
 
 PKG_LIST="${FB_DIR}/packages.list"
 DEFAULT_WALLPAPER="/usr/share/backgrounds/forky-box/pixabay/bridge-2936500_1920.jpg"   # isto i u bin/forky-wallpaper
+ICON_THEME="oxygen"     # tema ikonica (KDE Oxygen); isto i u dotfiles (.gtkrc-2.0, gtk-3.0, tint2rc)
 LIGHTDM_WALLPAPER="/usr/share/backgrounds/forky-box/debian/lightdm_login.jpg"
 
 OPT_OFFICE=""
@@ -451,7 +452,7 @@ configure_system_defaults() {
     [[ -e ${gtk} ]] || printf '[Settings]\n' > "${gtk}"
     backup_original "${gtk}"
     set_ini_key "${gtk}" Settings gtk-theme-name "Arc-Dark"
-    set_ini_key "${gtk}" Settings gtk-icon-theme-name "Papirus-Dark"
+    set_ini_key "${gtk}" Settings gtk-icon-theme-name "${ICON_THEME}"
     set_ini_key "${gtk}" Settings gtk-font-name "Ubuntu 10"
     set_ini_key "${gtk}" Settings gtk-application-prefer-dark-theme "true"
 
@@ -495,7 +496,7 @@ EOF
         backup_original "${conf}"
         set_ini_key "${conf}" greeter background "${LIGHTDM_WALLPAPER}"
         set_ini_key "${conf}" greeter theme-name "Arc-Dark"
-        set_ini_key "${conf}" greeter icon-theme-name "Papirus-Dark"
+        set_ini_key "${conf}" greeter icon-theme-name "${ICON_THEME}"
         set_ini_key "${conf}" greeter font-name "Ubuntu 11"
         set_ini_key "${conf}" greeter clock-format "%H:%M  %d.%m.%Y."
         set_ini_key "${conf}" greeter indicators "~host;~spacer;~clock;~spacer;~layout;~session;~power"

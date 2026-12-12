@@ -54,7 +54,8 @@ azote|nitrogen                      # nitrogen je izbačen iz Debiana
 python3-xlib                        # Azote na X11 bez njega odmah izlazi (Debianov paket ga ne povlači)
 lxappearance
 arc-theme
-papirus-icon-theme
+oxygen-icon-theme                   # podrazumevana tema ikonica (KDE Oxygen)
+papirus-icon-theme                  # druga tema; popunjava ikonice kojih Oxygen nema u PCManFM-Qt-u
 numix-icon-theme
 gnome-themes-extra
 qt6-gtk-platformtheme               # Qt programi (pcmanfm-qt, qbittorrent) prate GTK temu

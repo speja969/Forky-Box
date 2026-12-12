@@ -89,7 +89,7 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   i **Uredi kao administrator** (tekstualni fajlovi, u Geany-ju). Traži lozinku preko lxsudo i
   otvara poseban root prozor sa crvenom trakom „Root Instance“. „Open in Terminal“ sada otvara
   urxvt umesto xterm-a, a arhive xarchiver.
-* Root prozori i novi korisnici dobijaju istu temu i ikonice (Arc-Dark, Papirus-Dark).
+* Root prozori i novi korisnici dobijaju istu temu i ikonice (Arc-Dark, Oxygen).
 * **VirtualBox kao glavni način probe**: README vodi korak po korak (podešavanja mašine →
   Debian → Guest Additions CD → skripta), a skripta prepozna VirtualBox i sama instalira
   Guest Additions sa CD-a (Debianovi virtualbox-guest paketi postoje samo u unstable).

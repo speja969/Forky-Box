@@ -22,7 +22,7 @@ import shlex
 import sys
 from xml.sax.saxutils import escape, quoteattr
 
-VERSION = "2"
+VERSION = "3"
 TERMINAL = "x-terminal-emulator -e"
 
 # (naziv u meniju, ikonica kategorije, XDG kategorije) — redosled je prioritet
@@ -40,10 +40,6 @@ GROUPS = [
     ("Other", "applications-other", []),
 ]
 
-ICON_SIZES = ["24x24", "24", "22x22", "22", "32x32", "32", "48x48", "48",
-              "16x16", "16", "64x64", "64", "128x128", "scalable"]
-ICON_CONTEXTS = ["apps", "categories", "places", "devices", "actions", "status",
-                 "mimetypes", "panel", "legacy"]
 ICON_EXTS = [".png", ".svg", ".xpm"]
 FIELD_CODES = {"%f", "%F", "%u", "%U", "%d", "%D", "%n", "%N", "%i", "%c", "%k", "%v", "%m"}
 
@@ -189,6 +185,15 @@ def collect_apps():
 
 
 class IconFinder:
+    """Traži ikonice po temi ikonica iz GTK podešavanja (i temama koje ona nasleđuje).
+
+    Raspored fascikli se čita iz index.theme (Directories=), pa radi i za teme
+    kao što je Oxygen (base/22x22/apps) ili Numix (apps/48). Za svaku temu se
+    jednom napravi spisak ikonica, pa je traženje brzo.
+    """
+
+    WANT = 24  # veličina ikonica u Openbox meniju
+
     def __init__(self):
         self.bases = []
         for d in [os.path.expanduser("~/.icons")] + [os.path.join(b, "icons") for b in xdg_data_dirs()]:
@@ -196,6 +201,7 @@ class IconFinder:
                 self.bases.append(d)
         self.themes = self._theme_chain(self._user_theme())
         self.cache = {}
+        self.index = {}
 
     @staticmethod
     def _user_theme():
@@ -210,19 +216,47 @@ class IconFinder:
             pass
         return "hicolor"
 
-    def _inherits(self, theme):
+    def _read_index(self, theme):
+        """Vraća (inherits, [(podfascikla, ključ za redosled)]) iz prvog index.theme."""
         for base in self.bases:
             index = os.path.join(base, theme, "index.theme")
-            if os.path.isfile(index):
+            if not os.path.isfile(index):
+                continue
+            sections, cur = {}, None
+            try:
+                with open(index, encoding="utf-8", errors="replace") as fh:
+                    for line in fh:
+                        line = line.strip()
+                        if line.startswith("[") and line.endswith("]"):
+                            cur = sections.setdefault(line[1:-1], {})
+                        elif cur is not None and "=" in line:
+                            k, v = line.split("=", 1)
+                            cur[k.strip()] = v.strip()
+            except OSError:
+                return [], []
+            head = sections.get("Icon Theme", {})
+            inherits = [t.strip() for t in head.get("Inherits", "").split(",") if t.strip()]
+            dirs = []
+            names = head.get("Directories", "") + "," + head.get("ScaledDirectories", "")
+            for d in [x.strip() for x in names.split(",") if x.strip()]:
+                info = sections.get(d, {})
                 try:
-                    with open(index, encoding="utf-8", errors="replace") as fh:
-                        for line in fh:
-                            if line.startswith("Inherits="):
-                                return [t.strip() for t in line[9:].split(",") if t.strip()]
-                except OSError:
-                    pass
-                return []
-        return []
+                    size = int(info.get("Size", "0"))
+                    scale = int(info.get("Scale", "1"))
+                except ValueError:
+                    continue
+                if info.get("Type", "Threshold") == "Scalable":
+                    lo = int(info.get("MinSize", size) or size)
+                    hi = int(info.get("MaxSize", size) or size)
+                    dist = 0 if lo <= self.WANT <= hi else min(abs(lo - self.WANT), abs(hi - self.WANT))
+                    dist += 1          # pri istoj udaljenosti prednost ima fiksna veličina
+                else:
+                    dist = abs(size - self.WANT)
+                # 24 → 22 → 32 → 16 → 48 …; manja slika se smanjuje lošije od veće
+                dirs.append((d, (scale != 1, dist, 0 if size >= self.WANT else 1)))
+            dirs.sort(key=lambda x: x[1])
+            return inherits, dirs
+        return [], []
 
     def _theme_chain(self, theme):
         chain, todo = [], [theme]
@@ -231,11 +265,31 @@ class IconFinder:
             if t in chain:
                 continue
             chain.append(t)
-            todo.extend(self._inherits(t))
+            todo.extend(self._read_index(t)[0])
         for t in ("Adwaita", "hicolor"):
             if t not in chain:
                 chain.append(t)
         return chain
+
+    def _theme_index(self, theme):
+        """ime ikonice -> putanja, za jednu temu (najbolja veličina prva)."""
+        if theme in self.index:
+            return self.index[theme]
+        found = {}
+        _inh, dirs = self._read_index(theme)
+        for sub, _key in dirs:
+            for base in self.bases:
+                d = os.path.join(base, theme, sub)
+                try:
+                    names = os.listdir(d)
+                except OSError:
+                    continue
+                for fn in names:
+                    stem, ext = os.path.splitext(fn)
+                    if ext in ICON_EXTS and stem not in found:
+                        found[stem] = os.path.join(d, fn)
+        self.index[theme] = found
+        return found
 
     def find(self, name):
         if not name:
@@ -256,26 +310,9 @@ class IconFinder:
 
     def _lookup(self, stem):
         for theme in self.themes:
-            for base in self.bases:
-                tdir = os.path.join(base, theme)
-                if not os.path.isdir(tdir):
-                    continue
-                for size in ICON_SIZES:
-                    sdir = os.path.join(tdir, size)
-                    if not os.path.isdir(sdir):
-                        continue
-                    for ctx in ICON_CONTEXTS:
-                        for ext in ICON_EXTS:
-                            p = os.path.join(sdir, ctx, stem + ext)
-                            if os.path.isfile(p):
-                                return p
-                # Neke teme (npr. Numix) imaju obrnut raspored: apps/48/ime.svg
-                for ctx in ICON_CONTEXTS:
-                    for size in ICON_SIZES:
-                        for ext in ICON_EXTS:
-                            p = os.path.join(tdir, ctx, size, stem + ext)
-                            if os.path.isfile(p):
-                                return p
+            path = self._theme_index(theme).get(stem)
+            if path:
+                return path
         for ext in ICON_EXTS:
             p = os.path.join("/usr/share/pixmaps", stem + ext)
             if os.path.isfile(p):
