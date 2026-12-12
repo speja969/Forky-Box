@@ -1,0 +1,14 @@
+#!/bin/sh
+# Forky-Box: pokreće PCManFM-Qt sa izgledom iz ~/.config/pcmanfm-qt/forky-box.qss
+# (veća slova, žuti nazivi fajlova). Fajl je u /usr/local/bin, pa se pokreće umesto
+# /usr/bin/pcmanfm-qt iz menija, panela, Win + f i kad drugi program otvara fasciklu.
+# Bez .qss fajla (npr. prozor „Otvori kao administrator“, koji radi kao root)
+# PCManFM-Qt izgleda obično.
+
+real=/usr/bin/pcmanfm-qt
+qss="${XDG_CONFIG_HOME:-${HOME}/.config}/pcmanfm-qt/forky-box.qss"
+
+if [ -r "${qss}" ]; then
+    exec "${real}" -stylesheet "${qss}" "$@"
+fi
+exec "${real}" "$@"

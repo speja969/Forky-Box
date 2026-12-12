@@ -465,6 +465,9 @@ SuCommand=lxsudo dbus-run-session -- %s
 Terminal=x-terminal-emulator
 Archiver=xarchiver
 FallbackIconThemeName=Papirus-Dark
+
+[FolderView]
+Mode=detailed
 EOF
 }
 
@@ -690,6 +693,7 @@ configure_user_defaults() {
     set_ini_key "${pcm}" System Terminal "x-terminal-emulator"
     set_ini_key "${pcm}" System Archiver "xarchiver"
     set_ini_key "${pcm}" System FallbackIconThemeName "Papirus-Dark"
+    set_ini_key "${pcm}" FolderView Mode "detailed"     # detaljna lista umesto ikonica
     local img
     for img in image/png image/jpeg image/gif image/webp image/bmp image/tiff; do
         as_user xdg-mime default nsxiv.desktop "${img}" 2>/dev/null || true
