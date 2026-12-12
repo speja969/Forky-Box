@@ -1,7 +1,8 @@
 /* Forky-Box: izgled PCManFM-Qt-a (učitava ga /usr/local/bin/pcmanfm-qt).
  *
- * Slova su za 1 pt veća od ostatka sistema (GTK/Qt font je Ubuntu 10), a nazivi
- * fajlova i fascikli su žuti, kao conky. Senka slova u Qt-u ne postoji.
+ * Slova su za 1 pt veća od ostatka sistema (GTK/Qt font je Ubuntu 10), nazivi
+ * fajlova i fascikli su žuti, kao conky, a meni na desni klik ima retro-zelena
+ * slova i zeleni okvir, da se odvoji od prozora. Senka slova u Qt-u ne postoji.
  * Izmena se vidi kad zatvoriš SVE prozore PCManFM-Qt-a i otvoriš novi.
  * Za običan izgled obriši ili preimenuj ovaj fajl.
  */
@@ -18,4 +19,12 @@ QAbstractItemView {
 /* Naslovi kolona u detaljnoj listi ostaju u boji teme. */
 QHeaderView {
     color: palette(window-text);
+}
+
+/* Meni na desni klik: retro-zelena slova (kao Terminator i prompt) i okvir 1 px,
+ * jer mu je pozadina ista kao pozadina prozora. Stavka pod mišem: bela na plavoj. */
+QMenu {
+    color: #50fa7b;
+    selection-color: #ffffff;
+    border: 1px solid #50fa7b;
 }

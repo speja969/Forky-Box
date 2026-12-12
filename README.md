@@ -166,7 +166,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Teme | Arc-Dark; ikonice **Oxygen** (KDE), Papirus-Dark, Numix | Qt programi prate GTK temu; tema ikonica se menja u lxappearance |
 | Pozadina | **Azote** + feh | zamena za nitrogen; Settings → Wallpaper (Azote) otvara kolekciju iz Bullseye_Box-a (`/usr/share/backgrounds/forky-box`: pixabay + debian). Posle promene rezolucije pozadina se sama prilagodi (forky-wallpaper), ručno: Settings → Restart wallpaper |
 | Terminal | **Terminator** (podrazumevani), urxvt | Dracula boje, JetBrains Mono; meni na desni klik sa većim zelenim slovima i senkom |
-| Fajlovi | PCManFM-Qt, Double Commander, ranger | detaljna lista, slova 11 pt, žuti nazivi (`~/.config/pcmanfm-qt/forky-box.qss`); desni klik: **Otvori kao administrator**, **Uredi kao administrator**, **Dodaj u ncmpcpp**, **Pusti u ncmpcpp-u** |
+| Fajlovi | PCManFM-Qt, Double Commander, ranger | detaljna lista, slova 11 pt, žuti nazivi, meni na desni klik zelen sa zelenim okvirom (`~/.config/pcmanfm-qt/forky-box.qss`); desni klik: **Otvori kao administrator**, **Uredi kao administrator**, **Dodaj u ncmpcpp**, **Pusti u ncmpcpp-u** |
 | Editori | Geany (+ šeme boja), Mousepad, micro | |
 | Internet | Firefox ESR, qBittorrent | |
 | Muzika | **mpd + ncmpcpp** | mpd se pokreće tek kad zatreba; vizualizator radi |
