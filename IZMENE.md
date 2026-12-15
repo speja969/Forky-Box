@@ -172,6 +172,10 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   (npr. posle Azote-ove ikonice 1×1 bez kompozitora), pa ga petlja ponovo pokrene za sekundu — kao
   što savetuje autor tint2-a. Settings → Restart panel ne pravi dva panela; kad tint2 pada stalno,
   petlja čeka minut i javi obaveštenjem.
+* **Gašenje bez čekanja od 90 s:** mpris-proxy (bluez) pri gašenju ne staje sam, pa je systemd
+  čekao 90 s pre nego što ga ubije, a za njim i korisničku sesiju (do ~3 min). Dodatak
+  `/etc/systemd/user/mpris-proxy.service.d/forky-box.conf` (`TimeoutStopSec=5s`); Bluetooth
+  dugmići za plejer i dalje rade.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.

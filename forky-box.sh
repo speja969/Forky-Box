@@ -543,6 +543,17 @@ configure_system_services() {
         systemctl --global enable dbus-broker.service >/dev/null 2>&1 || true
         msg "dbus-broker je uključen (važi posle restarta)."
     fi
+    # mpris-proxy (bluez, Bluetooth dugmići → plejer) pri gašenju ne staje, pa systemd
+    # čeka 90 s pre nego što ga ubije, a za njim i cela korisnička sesija (poznata greška).
+    # Radi i dalje; samo se pri gašenju čeka 5 s umesto 90.
+    install -d -m 755 /etc/systemd/user/mpris-proxy.service.d
+    cat > /etc/systemd/user/mpris-proxy.service.d/forky-box.conf <<'EOF'
+# Forky-Box: mpris-proxy pri gašenju ne staje sam; ne čekaj ga 90 s.
+[Service]
+TimeoutStopSec=5s
+EOF
+    chmod 644 /etc/systemd/user/mpris-proxy.service.d/forky-box.conf
+
     # VirtualBox: verzije domaćina i Guest Additions za meni Install (oznaka ↑ za ažuriranje)
     if [[ $(systemd-detect-virt --vm 2>/dev/null || true) == oracle ]]; then
         install -m 644 -- "${FB_DIR}/extra/virtualbox/forky-vbox-versions.service" /etc/systemd/system/
