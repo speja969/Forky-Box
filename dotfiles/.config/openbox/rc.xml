@@ -547,11 +547,6 @@
         <command>x-terminal-emulator -T ncmpcpp -e ncmpcpp</command>
       </action>
     </keybind>
-    <keybind key="W-c">
-      <action name="Execute">
-        <command>doublecmd</command>
-      </action>
-    </keybind>
     <keybind key="W-space">
       <action name="ShowMenu">
         <menu>root-menu</menu>

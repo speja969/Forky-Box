@@ -27,6 +27,19 @@ Izaberi jedan od dva puta:
 Na pravom računaru preskoči ovaj korak i za instalaciju napravi butabilni USB
 (Rufus, Etcher ili Ventoy).
 
+**Prvo ažuriraj VirtualBox na domaćinu** na najnoviju verziju (Forky kernel 7.3 traži
+VirtualBox 7.2.18 ili noviji; Guest Additions u mašini se uvek uzimaju iste verzije kao
+VirtualBox na domaćinu):
+
+1. Otvori <https://www.virtualbox.org/wiki/Downloads>.
+2. Domaćin **Windows**: klikni **Windows hosts** → preuzima se `VirtualBox-VERZIJA-BUILD-Win.exe`;
+   pokreni ga i potvrđuj podrazumevane izbore (postojeće mašine ostaju, ali ih pre toga ugasi).
+   Domaćin **Linux**: **Linux distributions** → paket za svoj Debian (npr. Debian 13), ili
+   Oracle repozitorijum (na Forky-Box-u: meni **Install (dodatno) → VirtualBox (Oracle)**).
+3. **Extension Pack** (samo ako ti treba, npr. web kamera domaćina ili RDP): na istoj stranici
+   „Accept and download“, iste verzije kao VirtualBox, pa u VirtualBox-u
+   File → Tools → Extensions → Install. Besplatan je samo za ličnu i obrazovnu upotrebu (PUEL).
+
 Pri pravljenju nove mašine (New), pre prvog pokretanja:
 
 | Podešavanje | Vrednost |
@@ -49,10 +62,11 @@ Pri pravljenju nove mašine (New), pre prvog pokretanja:
 
 ### 4. Forky-Box
 
-**U VirtualBox-u**, pre pokretanja skripte, u meniju prozora mašine izaberi
-**Devices → Insert Guest Additions CD image**. Skripta prepozna VirtualBox i sama instalira
-Guest Additions (bolji miš, rezolucija koja prati veličinu prozora, zajednički clipboard,
-deljene fascikle). Ako zaboraviš, skripta te podseti i sačeka da ubaciš CD.
+**U VirtualBox-u** skripta sama instalira Guest Additions (bolji miš, rezolucija koja prati
+veličinu prozora, zajednički clipboard, deljene fascikle), iste verzije kao VirtualBox na
+domaćinu: verziju domaćina čita iz same mašine, pa Guest Additions uzme sa ubačenog CD-a
+(**Devices → Insert Guest Additions CD image**) ili ih preuzme sa download.virtualbox.org
+(uz SHA256 proveru). CD zato nije obavezan.
 
 ```bash
 sudo apt update && sudo apt install git
@@ -75,9 +89,8 @@ Posle restarta pojavljuje se LightDM. Prijavi se i dobijaš Openbox sesiju.
 | Opcija | Šta radi |
 |---|---|
 | `-y`, `--yes` | bez pitanja, prihvata podrazumevane odgovore |
-| `--office=wps` / `libreoffice` / `none` | izbor kancelarijskog paketa |
+| `--office=libreoffice` / `onlyoffice` / `none` | izbor kancelarijskog paketa |
 | `--upgrade-to-forky` | na Trixie sistemu prelazi na Forky bez pitanja |
-| `--no-doublecmd` | ne dodaje upstream repozitorijum za Double Commander |
 | `--extra-themes` | instalira i DT Dark temu i addy kolekcije tema |
 | `--modem` | zadržava ModemManager (3G/4G/5G modem); bez ove opcije se isključuje |
 | `--no-firewall` | ne uključuje firewall (ufw se instalira, ali ostaje isključen) |
@@ -89,30 +102,29 @@ podešavanja pravi rezervne kopije sa nastavkom `.forky-bak-DATUM` (za fajlove i
 
 ---
 
-## WPS Office ili LibreOffice
+## LibreOffice ili OnlyOffice
 
-WPS Office nije u Debianu, a direktni linkovi za preuzimanje se menjaju sa svakim izdanjem.
-Zbog toga je link u Bullseye_Box-u prestao da radi.
-
-* **WPS:** na <https://www.wps.com/office/linux/> preuzmi „Deb Package“ u `~/Downloads`, pa pokreni
-  `sudo ./scripts/install_wps_office.sh`. Skripta instalira i fontove koji WPS-u nedostaju.
-  Ako je `.deb` već u `~/Downloads` kad pokreneš `forky-box.sh`, WPS je podrazumevani izbor.
-* **LibreOffice:** instalira se iz Debiana, zajedno sa srpskim prevodom i rečnikom.
+* **LibreOffice** (podrazumevano): iz Debiana, zajedno sa srpskim prevodom i rečnikom.
+* **OnlyOffice**: iz zvaničnog repozitorijuma OnlyOffice-a (`download.onlyoffice.com`, potpisan
+  ključem i pinovan, pa iz njega dolaze samo OnlyOffice paketi). Najbolje radi sa MS formatima
+  (docx, xlsx, pptx), ali je veći i troši više memorije. Repozitorijum je isti za sva Debian
+  izdanja, pa prelaz Trixie → Forky ne traži nikakvu izmenu, a program se ažurira sa sistemom.
+  Samo za amd64. Uklanjanje: `sudo ./scripts/install_onlyoffice.sh --remove`.
 * Drugi paket može da se doda i kasnije: meni **Install (dodatno)**.
 
-U Openbox meniju, podmeni **Office** prikazuje ono što je instalirano (WPS ili LibreOffice); dok nema
-nijednog, nudi instalaciju.
+U Openbox meniju, podmeni **Office** prikazuje ono što je instalirano; dok nema nijednog, nudi
+instalaciju LibreOffice-a ili OnlyOffice-a.
 
-## Double Commander
-
-Double Commander je izbačen iz Forky-ja zbog zavisnosti od GTK2. Skripta ga zato instalira iz
-**zvaničnog upstream repozitorijuma** (openSUSE Build Service, `home:Alexx2000`), u Qt6 verziji.
-Repozitorijum je potpisan ključem i pinovan, pa iz njega dolaze samo paketi Double Commandera.
-Kad se Double Commander vrati u Debian:
+WPS Office i Double Commander više nisu deo Forky-Box-a (WPS za Linux se više ne održava; za dva
+panela PCManFM-Qt ima podeljen prikaz, **F6**). Sa postojeće mašine se uklanjaju ovako (prvi red
+samo ako je WPS instaliran):
 
 ```bash
-sudo ./scripts/install_doublecmd.sh --remove
-sudo apt install doublecmd-qt
+sudo apt purge wps-office
+sudo apt purge 'doublecmd-*'
+sudo rm -f /etc/apt/sources.list.d/doublecmd-obs.sources /etc/apt/preferences.d/doublecmd-obs.pref \
+           /etc/apt/keyrings/doublecmd-obs.gpg
+sudo apt update
 ```
 
 ---
@@ -127,7 +139,7 @@ sudo apt install doublecmd-qt
 | `Win + t` | Terminator | | `Win + Esc` | ubij prozor (xkill) |
 | `Win + f` | PCManFM-Qt | | `Win + ←/→/↑/↓` | prozor na levu/desnu/gornju/donju polovinu |
 | `Win + Enter` | preko celog ekrana / nazad | | `Alt + Num 1-9` | prozor u polovinu ili ugao ekrana |
-| `Win + c` | Double Commander | | `Alt + Num 5` | maksimizuj |
+| | | | `Alt + Num 5` | maksimizuj |
 | `Win + w` | Firefox ESR | | `Ctrl + Alt + ←/→` | prethodna/sledeća radna površina |
 | `Win + e` | Geany | | `Win + F1…F4` | radna površina 1–4 |
 | `Win + h` | htop | | `Print` | snimak ekrana, uz izbor (vidi ispod) |
@@ -166,7 +178,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Teme | Arc-Dark; ikonice **Oxygen** (KDE), Papirus-Dark, Numix | Qt programi prate GTK temu; tema ikonica se menja u lxappearance |
 | Pozadina | **Azote** + feh | zamena za nitrogen; Settings → Wallpaper (Azote) otvara kolekciju iz Bullseye_Box-a (`/usr/share/backgrounds/forky-box`: pixabay + debian). Posle promene rezolucije pozadina se sama prilagodi (forky-wallpaper), ručno: Settings → Restart wallpaper |
 | Terminal | **Terminator** (podrazumevani), urxvt | Dracula boje, JetBrains Mono; meni na desni klik sa većim zelenim slovima i senkom |
-| Fajlovi | PCManFM-Qt, Double Commander, ranger | detaljna lista, slova 11 pt, žuti nazivi, meni na desni klik zelen sa zelenim okvirom (`~/.config/pcmanfm-qt/forky-box.qss`); desni klik: **Otvori kao administrator**, **Uredi kao administrator**, **Dodaj u ncmpcpp**, **Pusti u ncmpcpp-u** |
+| Fajlovi | PCManFM-Qt, ranger | detaljna lista, slova 11 pt, žuti nazivi, meni na desni klik zelen sa zelenim okvirom (`~/.config/pcmanfm-qt/forky-box.qss`); desni klik: **Otvori kao administrator**, **Uredi kao administrator**, **Dodaj u ncmpcpp**, **Pusti u ncmpcpp-u** |
 | Editori | Geany (+ šeme boja), Mousepad, micro | |
 | Internet | Firefox ESR, qBittorrent | |
 | Muzika | **mpd + ncmpcpp** | mpd se pokreće tek kad zatreba; vizualizator radi |
@@ -216,6 +228,31 @@ Skripta na početku pita da li da uključi firewall (podrazumevano: da). Podeša
 - **Settings → Firewall (opcije)**: objašnjenje komandi, u obliku `komanda --> šta radi`
   (otvaranje porta, brisanje pravila, SSH samo iz kućne mreže, vraćanje na početno stanje...).
 
+### Ažuriranje sistema
+
+Sistem jednom dnevno sam osveži spisak paketa (`apt-daily.timer`; ništa ne preuzima i ne
+instalira). **Najviše jednom nedeljno**, kad ima ažuriranja, pojavi se prozor
+„Ažuriranje sistema“ sa brojem i spiskom paketa (i napomenom kad su VirtualBox Guest Additions
+zastarele):
+
+- **Ažuriraj** otvara terminal i pokreće `apt full-upgrade` (apt pokaže šta menja i pita pre nego
+  što počne; traži lozinku), pa Flatpak programe ako ih ima. Na kraju kaže ako treba restart (nov
+  kernel). Sledeće pitanje je za nedelju dana.
+- **Podseti me sutra** (ili Esc) pita ponovo sutra.
+
+Ručno, bilo kad: **Settings → Ažuriraj sistem** (`forky-update`). Provera odmah:
+`forky-update-check --now`; isključivanje podsetnika: `forky-update-check --off` (`--on` ga vraća).
+
+### Prozor za izlaz (Win + x)
+
+**obsession-logout** zatamni radnu površinu i ponudi Shutdown, Reboot, Suspend, Hibernate i
+Logout (samo ono što sistem dozvoljava); **Esc** ili Cancel ga zatvara, a pre Suspend/Hibernate
+ekran se zaključa (`~/.config/obsession.conf`). Debian je obsession za Forky prebacio na GTK3, ali
+taj prevod umesto zatamnjene pozadine crta crn ekran, pa Forky-Box ima svoju ispravljenu verziju
+(`extra/obsession`, prevodi se pri instalaciji u `/usr/local/bin`; ista radi na Trixie-ju i na
+Forky-ju). Detalji: [extra/obsession/FORKY-BOX.md](extra/obsession/FORKY-BOX.md). Na postojećoj
+mašini: `sudo ./scripts/build_obsession.sh`.
+
 ---
 
 ## Naknadna instalacija: meni Install (dodatno)
@@ -226,11 +263,11 @@ Klik na stavku otvara prozor sa objašnjenjem, pita za potvrdu i traži lozinku.
 
 | Grupa | Stavke |
 |---|---|
-| Programi | WPS Office, LibreOffice, Double Commander, DeaDBeeF |
-| Sistem | Firewall (ufw), Modem (3G/4G/5G), VirtualBox Guest Additions (samo u VirtualBox-u), NVIDIA drajver (samo sa NVIDIA karticom) |
+| Programi | LibreOffice, OnlyOffice, DeaDBeeF |
+| Sistem | Firewall (ufw), Modem (3G/4G/5G), VirtualBox Guest Additions (samo u VirtualBox-u; ↑ kad ima novija), VirtualBox (Oracle; samo na pravom računaru), NVIDIA drajver (samo sa NVIDIA karticom; inače siva napomena) |
 | Dodaci | dodatne teme, Flatpak + Flathub, Vim sa dodacima, yt-dlp (najnovija verzija) |
 
-**WPS Office** i **DeaDBeeF** (muzički plejer) nisu u Debianu: prvo se sa njihovog sajta preuzme
+**DeaDBeeF** (muzički plejer) nije u Debianu: prvo se sa njegovog sajta preuzme
 `.deb` u `~/Downloads` (prozor nudi da otvori stranicu za preuzimanje), pa se izabere stavka u
 meniju. Ako je `.deb` već preuzet kad pokreneš `forky-box.sh`, skripta pita da ga instalira odmah.
 DeaDBeeF se instalira u `/opt/deadbeef`; Forky-Box svaku fasciklu `/opt/<program>/bin` dodaje u
@@ -245,12 +282,13 @@ Meni koristi iste skripte kao instalacija, iz `/usr/local/share/forky-box` (radi
 
 | Skripta | Šta radi |
 |---|---|
-| `sudo ./scripts/install_wps_office.sh` | WPS Office iz preuzetog `.deb` fajla + fontovi |
 | `sudo ./scripts/install_libreoffice.sh` | LibreOffice sa srpskim jezikom i pravopisom |
+| `sudo ./scripts/install_onlyoffice.sh` | OnlyOffice iz zvaničnog repoa (`--remove` za uklanjanje) |
 | `sudo ./scripts/install_deadbeef.sh` | DeaDBeeF iz preuzetog `.deb` fajla (u `/opt/deadbeef`) |
 | `sudo ./scripts/setup_firewall.sh` | firewall kao u Forky-Box-u (dolazno zabranjeno, SSH dozvoljen) |
-| `sudo ./scripts/install_doublecmd.sh` | Double Commander iz upstream repoa (`--remove` za uklanjanje) |
-| `sudo ./scripts/install_vbox_guest_additions.sh` | VirtualBox Guest Additions sa ubačenog CD-a |
+| `sudo ./scripts/build_obsession.sh` | prozor za izlaz, Forky-Box verzija (`--remove` vraća Debianovu) |
+| `sudo ./scripts/install_vbox_guest_additions.sh` | VirtualBox Guest Additions: instalacija ili ažuriranje (CD ili preuzimanje; `--status`) |
+| `sudo ./scripts/install_virtualbox.sh` | VirtualBox iz Oracle repoa, na pravom računaru (`--remove` za uklanjanje) |
 | `sudo ./scripts/install_nvidia_driver.sh` | NVIDIA drajver (preko nvidia-detect) |
 | `sudo ./scripts/install_flatpak.sh` | Flatpak + Flathub |
 | `sudo ./scripts/install_vim.sh` | Vim sa dodacima (NERDTree, fzf, coc.nvim, teme) |
@@ -264,8 +302,21 @@ Saveti (swap fajl, sudo bez lozinke, senzori, Wi-Fi, testing) su u [docs/SAVETI.
 ## Napomene za VirtualBox
 
 * Podešavanja mašine i Guest Additions su u koracima 2 i 4 instalacije.
-* Guest Additions naknadno (ako su preskočene): Devices → Insert Guest Additions CD image, pa
-  `sudo ./scripts/install_vbox_guest_additions.sh` i `sudo reboot`.
+* Guest Additions naknadno ili **ažuriranje**: meni **Install (dodatno) → VirtualBox Guest
+  Additions** (ili `sudo ./scripts/install_vbox_guest_additions.sh`), pa `sudo reboot`. Stavka
+  dobija oznaku **↑** kad je VirtualBox na domaćinu noviji od Guest Additions u mašini. Prozor
+  prikaže sve tri verzije (domaćin, mašina, najnovija) i, kad na domaćinu nije najnoviji
+  VirtualBox, napiše šta i odakle da preuzmeš. Samo provera: `--status`.
+* Ručno, bez Forky-Box-a (iste komande koje skripta radi; `7.2.22` zameni verzijom domaćina,
+  koju daje `sudo dmidecode -t 11` → `vboxVer_…`):
+  ```bash
+  sudo apt install build-essential dkms linux-headers-amd64 bzip2 curl
+  curl -fLO https://download.virtualbox.org/virtualbox/7.2.22/VBoxGuestAdditions_7.2.22.iso
+  curl -fsSL https://download.virtualbox.org/virtualbox/7.2.22/SHA256SUMS | grep VBoxGuestAdditions_7.2.22.iso | sha256sum -c
+  sudo mount -o loop,ro VBoxGuestAdditions_7.2.22.iso /mnt
+  sudo sh /mnt/VBoxLinuxAdditions.run --nox11
+  sudo umount /mnt && sudo reboot
+  ```
 * Deljene fascikle (Settings → Shared Folders) vidiš u `/media/sf_IME`; skripta te već dodaje
   u grupu `vboxsf`.
 * mpd u VirtualBox-u radi bez sopstvenog korisničkog namespace-a
@@ -290,11 +341,13 @@ bin/                  pomoćni programi -> /usr/local/bin
                        forky-azote, forky-kbd, forky-ncmpcpp-help,
                        forky-mpd-add, forky-firewall, forky-firewall-opcije,
                        forky-install, forky-logout, forky-compositor,
-                       forky-appmenu, conky-session)
+                       forky-appmenu, forky-update, forky-update-check,
+                       forky-vbox-versions, conky-session)
 dotfiles/             podešavanja -> home korisnika
 themes/               Openbox teme: dt-dark-theme (podrazumevana), Forky-Dark
 wallpapers/           pozadine -> /usr/share/backgrounds/forky-box
 scripts/              dodatne instalacije
+extra/                obsession (prozor za izlaz, ispravljen za GTK3), VirtualBox dodaci
 docs/                 saveti i slika ekrana
 ```
 
@@ -303,4 +356,5 @@ docs/                 saveti i slika ekrana
 * conky-session i Vim podešavanja: Leonardo Marco ([debian-openbox](https://github.com/leomarcov/debian-openbox)), GPL-3.0
 * keyboard-select (urxvt): Bert Muennich ([urxvt-perls](https://github.com/muennich/urxvt-perls)), GPL-2.0
 * screeny: Addy ([addy-dclxvi](https://github.com/addy-dclxvi))
+* obsession-logout: Fabrice Thiroux ([obsession](https://bitbucket.org/fabriceT/obsession)), GPL-3+; GTK3 zakrpe iz Debiana (Fabien Givors) i Forky-Box
 * Pozadine: [Pixabay](https://pixabay.com)

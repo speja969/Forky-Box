@@ -22,7 +22,7 @@ import shlex
 import sys
 from xml.sax.saxutils import escape, quoteattr
 
-VERSION = "3"
+VERSION = "4"
 TERMINAL = "x-terminal-emulator -e"
 
 # (naziv u meniju, ikonica kategorije, XDG kategorije) — redosled je prioritet
@@ -328,10 +328,10 @@ def group_of(app):
     return "Other"
 
 
-# Šta prikazati kad je grupa prazna (npr. Office pre instalacije WPS-a/LibreOffice-a)
+# Šta prikazati kad je grupa prazna (npr. Office pre instalacije LibreOffice-a/OnlyOffice-a)
 EMPTY_HINTS = {
-    "Office": [("Install WPS Office...", "forky-install wps"),
-               ("Install LibreOffice...", "forky-install libreoffice")],
+    "Office": [("Install LibreOffice...", "forky-install libreoffice"),
+               ("Install OnlyOffice...", "forky-install onlyoffice")],
 }
 
 

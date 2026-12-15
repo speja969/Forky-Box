@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# forky-vbox-versions — zapiše verziju VirtualBox-a na domaćinu i verziju Guest
+# Additions u /run/forky-box/vbox-versions (za meni Install (dodatno)).
+# Pokreće ga forky-vbox-versions.service pri pokretanju (traži root: DMI).
+set -u
+[[ ${EUID} -eq 0 ]] || { echo "Pokreće se kao root (systemd servis)." >&2; exit 1; }
+# shellcheck source=../lib/common.sh
+source /usr/local/share/forky-box/lib/common.sh
+vbox_write_versions

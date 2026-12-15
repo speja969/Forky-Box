@@ -334,6 +334,59 @@ vbox_ga_installed() {
     [[ -x /usr/sbin/VBoxService ]] || compgen -G '/opt/VBoxGuestAdditions-*' >/dev/null
 }
 
+VBOX_DL="https://download.virtualbox.org/virtualbox"
+
+# Verzija instaliranih Guest Additions (npr. 7.2.22), iz /opt/VBoxGuestAdditions-*
+# (ne traži root). Prazno ako nisu instalirane.
+vbox_ga_version() {
+    local d v="" best=""
+    for d in /opt/VBoxGuestAdditions-*; do
+        [[ -d ${d} ]] || continue
+        v="${d##*/VBoxGuestAdditions-}"
+        if [[ -z ${best} ]] || dpkg --compare-versions "${v}" gt "${best}"; then best="${v}"; fi
+    done
+    if [[ -z ${best} ]] && command -v VBoxControl >/dev/null 2>&1; then
+        best="$(VBoxControl --version 2>/dev/null | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
+    fi
+    printf '%s\n' "${best}"
+}
+
+# Verzija VirtualBox-a na domaćinu (traži root). VirtualBox je upisuje u DMI
+# (tip 11: "vboxVer_7.2.22"), pa radi i pre instalacije Guest Additions.
+# Rezerva: guest property koju čita VBoxControl. Prazno ako se ne zna.
+vbox_host_version() {
+    local v=""
+    v="$(grep -aohE 'vboxVer_[0-9]+\.[0-9]+\.[0-9]+' /sys/firmware/dmi/tables/DMI \
+             /sys/firmware/dmi/entries/11-*/raw 2>/dev/null | head -n 1 | sed 's/^vboxVer_//')"
+    if [[ -z ${v} ]] && command -v dmidecode >/dev/null 2>&1; then
+        v="$(dmidecode -t 11 2>/dev/null | grep -oE 'vboxVer_[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 | sed 's/^vboxVer_//')"
+    fi
+    if [[ -z ${v} ]] && command -v VBoxControl >/dev/null 2>&1; then
+        v="$(VBoxControl --nologo guestproperty get /VirtualBox/HostInfo/VBoxVer 2>/dev/null \
+             | sed -n 's/^Value: *\([0-9][0-9.]*\).*/\1/p' | head -n 1)"
+    fi
+    printf '%s\n' "${v}"
+}
+
+# Najnovija verzija VirtualBox-a sa sajta (veća od LATEST.TXT i LATEST-STABLE.TXT).
+vbox_latest_version() {
+    local f v best=""
+    for f in LATEST.TXT LATEST-STABLE.TXT; do
+        v="$(curl -fsSL --max-time 15 "${VBOX_DL}/${f}" 2>/dev/null | tr -d '[:space:]')"
+        [[ ${v} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+        if [[ -z ${best} ]] || dpkg --compare-versions "${v}" gt "${best}"; then best="${v}"; fi
+    done
+    printf '%s\n' "${best}"
+}
+
+# Zapis za meni Install (dodatno): oznaka ↑ kad su Guest Additions starije od
+# VirtualBox-a na domaćinu (meni radi bez lozinke, a verzija domaćina traži root).
+vbox_write_versions() {
+    install -d -m 755 /run/forky-box
+    printf 'HOST=%s\nGA=%s\n' "$(vbox_host_version)" "$(vbox_ga_version)" > /run/forky-box/vbox-versions
+    chmod 644 /run/forky-box/vbox-versions
+}
+
 # Deljene fascikle (/media/sf_*) su root:vboxsf 0770: korisnik mora biti u grupi vboxsf.
 # Grupu pravi instalacija Guest Additions; važi od sledeće prijave.
 vbox_add_user_to_group() {

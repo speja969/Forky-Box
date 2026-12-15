@@ -202,7 +202,6 @@ launcher_tooltip = 1
 launcher_item_app = /usr/share/applications/terminator.desktop
 launcher_item_app = /usr/share/applications/pcmanfm-qt.desktop
 launcher_item_app = /usr/share/applications/synaptic.desktop
-launcher_item_app = /usr/share/applications/doublecmd.desktop
 launcher_item_app = @HOME@/.local/share/applications/ranger.desktop
 launcher_item_app = /usr/share/applications/firefox-esr.desktop
 launcher_item_app = /usr/share/applications/vlc.desktop

@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# forky-update — ažuriranje sistema u prozoru terminala
+#
+#   forky-update      apt update + apt full-upgrade (pita pre izmena), pa Flatpak ako postoji
+#
+# Pokreće ga podsetnik forky-update-check (dugme "Ažuriraj") i meni
+# Settings → Ažuriraj sistem. Bez terminala (iz menija) otvara prozor terminala.
+
+set -u
+
+if [[ ! -t 1 ]]; then
+    # Terminator ne prima "-e komanda argument", pa preko privremene skripte.
+    run="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/forky-update.XXXXXX")" || exit 1
+    # shellcheck disable=SC2016  # "$0" treba da ostane doslovno u privremenoj skripti
+    printf '#!/bin/bash\nrm -f -- "$0"\nexec forky-update\n' > "${run}"
+    chmod 700 "${run}"
+    exec x-terminal-emulator -T "Ažuriranje sistema" -e "${run}"
+fi
+
+b=$'\e[1m' y=$'\e[1;33m' g=$'\e[1;32m' r=$'\e[1;31m' n=$'\e[0m'
+
+finish() {
+    read -r -p $'\nEnter za izlaz ' _
+    exit "${1:-0}"
+}
+
+# Najnoviji instalirani kernel (za poruku o restartu)
+newest_kernel() {
+    local k best=""
+    for k in /lib/modules/*/; do
+        k="${k%/}"; k="${k##*/}"
+        [[ -e /boot/vmlinuz-${k} ]] || continue
+        if [[ -z ${best} ]] || dpkg --compare-versions "${k}" gt "${best}"; then best="${k}"; fi
+    done
+    printf '%s\n' "${best}"
+}
+
+echo "${y}Ažuriranje sistema${n}"
+echo
+echo "${b}1. Osvežavam spisak paketa${n} (traži lozinku)"
+sudo apt-get update || { echo "${r}apt-get update nije uspeo${n} (internet?)."; finish 1; }
+
+echo
+mapfile -t ups < <(LC_ALL=C apt list --upgradable 2>/dev/null | grep '\[upgradable from:' | cut -d/ -f1)
+if (( ${#ups[@]} == 0 )); then
+    echo "${g}Sistem je ažuran.${n}"
+else
+    echo "${b}2. Ažuriranje (${#ups[@]} paketa)${n}: apt prikazuje šta menja i pita pre nego što počne."
+    echo
+    rc=0
+    sudo apt-get full-upgrade || rc=$?
+    if (( rc != 0 )); then
+        echo
+        echo "${r}Ažuriranje nije završeno${n} (poruka je iznad)."
+        finish "${rc}"
+    fi
+    echo
+    echo "${g}Paketi su ažurirani.${n}"
+fi
+
+if command -v flatpak >/dev/null 2>&1 && flatpak remotes --columns=name 2>/dev/null | grep -q .; then
+    echo
+    echo "${b}3. Flatpak programi${n}"
+    sudo flatpak update -y || echo "${r}Flatpak ažuriranje nije uspelo.${n}"
+fi
+
+k="$(newest_kernel)"
+if [[ -n ${k} && ${k} != "$(uname -r)" ]]; then
+    echo
+    echo "${y}Instaliran je novi kernel (${k}). Restartuj računar: sudo reboot${n}"
+fi
+finish 0

@@ -8,8 +8,7 @@
 #
 #  Opcije:
 #      -y, --yes               bez pitanja, prihvata podrazumevane odgovore
-#      --office=IZBOR          wps | libreoffice | none
-#      --no-doublecmd          ne instaliraj Double Commander iz upstream repoa
+#      --office=IZBOR          libreoffice | onlyoffice | none
 #      --upgrade-to-forky      ako je sistem Trixie (13), prebaci ga na Forky
 #      --extra-themes          instaliraj i dodatne teme (DT dark, addy kolekcije)
 #      --modem                 zadrži ModemManager (3G/4G/5G modem); inače se gasi
@@ -29,7 +28,6 @@ ICON_THEME="oxygen"     # tema ikonica (KDE Oxygen); isto i u dotfiles (.gtkrc-2
 LIGHTDM_WALLPAPER="/usr/share/backgrounds/forky-box/debian/lightdm_login.jpg"
 
 OPT_OFFICE=""
-OPT_DOUBLECMD="ask"
 OPT_UPGRADE="ask"
 OPT_EXTRA_THEMES="ask"
 OPT_MODEM="ask"
@@ -38,7 +36,7 @@ OPT_DEADBEEF="ask"
 OPT_VBOX_GA="no"
 LOG_FILE="/var/log/forky-box-install.log"
 
-usage() { sed -n '3,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0; }
+usage() { sed -n '3,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0; }
 
 parse_args() {
     local arg
@@ -46,7 +44,7 @@ parse_args() {
         case "${arg}" in
             -y|--yes)            ASSUME_YES=1 ;;
             --office=*)          OPT_OFFICE="${arg#*=}" ;;
-            --no-doublecmd)      OPT_DOUBLECMD="no" ;;
+            --no-doublecmd)      ;;  # zastarelo: Double Commander više nije deo Forky-Box-a
             --upgrade-to-forky)  OPT_UPGRADE="yes" ;;
             --extra-themes)      OPT_EXTRA_THEMES="yes" ;;
             --modem)             OPT_MODEM="yes" ;;
@@ -56,8 +54,8 @@ parse_args() {
         esac
     done
     case "${OPT_OFFICE}" in
-        ""|wps|libreoffice|none) ;;
-        *) die "--office mora biti wps, libreoffice ili none" ;;
+        ""|libreoffice|onlyoffice|none) ;;
+        *) die "--office mora biti libreoffice, onlyoffice ili none" ;;
     esac
 }
 
@@ -106,7 +104,7 @@ check_system() {
     esac
 
     FB_ARCH="$(dpkg --print-architecture)"
-    [[ ${FB_ARCH} == amd64 ]] || note "Arhitektura ${FB_ARCH}: WPS Office i Double Commander iz upstream repoa postoje samo za amd64."
+    [[ ${FB_ARCH} == amd64 ]] || note "Arhitektura ${FB_ARCH}: OnlyOffice repozitorijum postoji samo za amd64."
 
     if ! getent hosts deb.debian.org >/dev/null 2>&1; then
         die "Nema interneta (ne mogu da pronađem deb.debian.org). Poveži se i pokušaj ponovo."
@@ -118,24 +116,13 @@ check_system() {
 # =============================================================================
 ask_questions() {
     step "Podešavanja instalacije"
-    local downloads deb_found=""
-    downloads="${TARGET_HOME}/Downloads"
-    compgen -G "${downloads}/wps-office*.deb" >/dev/null && deb_found=1
-    compgen -G "${FB_DIR}/wps-office*.deb" >/dev/null && deb_found=1
-
     if [[ -z ${OPT_OFFICE} ]]; then
-        local default=libreoffice
-        [[ -n ${deb_found} ]] && default=wps
-        echo "WPS Office nije u Debianu i nema stalan link za preuzimanje."
-        echo "Za WPS: preuzmi .deb sa https://www.wps.com/office/linux/ u ~/Downloads pre pokretanja."
-        [[ -n ${deb_found} ]] && msg "Pronađen WPS .deb paket."
-        OPT_OFFICE="$(ask_choice "Kancelarijski paket:" "${default}" wps libreoffice none)"
+        echo "LibreOffice je iz Debiana. OnlyOffice je iz zvaničnog repozitorijuma OnlyOffice-a:"
+        echo "bolje radi sa MS formatima (docx, xlsx), ali je veći i troši više memorije."
+        echo "Drugi se može dodati i kasnije: meni Install (dodatno)."
+        OPT_OFFICE="$(ask_choice "Kancelarijski paket:" libreoffice libreoffice onlyoffice none)"
     fi
     msg "Kancelarijski paket: ${OPT_OFFICE}"
-
-    if [[ ${OPT_DOUBLECMD} == ask ]]; then
-        OPT_DOUBLECMD=yes
-    fi
 
     if [[ ${OPT_EXTRA_THEMES} == ask ]]; then
         if ask_yes_no "Instalirati i dodatne teme (DT dark, addy Openbox/GTK kolekcije sa GitHub/GitLab)?" n; then
@@ -159,7 +146,7 @@ ask_questions() {
     # inače se instalira kasnije iz menija Install (dodatno).
     if [[ ${OPT_DEADBEEF} == ask ]]; then
         OPT_DEADBEEF=no
-        if compgen -G "${downloads}/deadbeef*.deb" >/dev/null \
+        if compgen -G "${TARGET_HOME}/Downloads/deadbeef*.deb" >/dev/null \
            || compgen -G "$(user_xdg_dir DOWNLOAD)/deadbeef*.deb" >/dev/null \
            || compgen -G "${FB_DIR}/deadbeef*.deb" >/dev/null; then
             ask_yes_no "Pronađen je DeaDBeeF .deb (muzički plejer). Instalirati ga?" d && OPT_DEADBEEF=yes
@@ -175,16 +162,32 @@ ask_questions() {
     fi
 }
 
-# VirtualBox: Guest Additions se instaliraju sa CD-a koji se ubacuje u VirtualBox-u.
+# VirtualBox: Guest Additions iste verzije kao VirtualBox na domaćinu — sa ubačenog
+# CD-a ili preuzete sa download.virtualbox.org (verzija domaćina se čita iz DMI-ja).
 # Pitanje je na početku, da bi instalacija posle tekla bez prekida.
 ask_vbox_guest_additions() {
     [[ $(systemd-detect-virt --vm 2>/dev/null || true) == oracle ]] || return 0
+    local host ga
+    host="$(vbox_host_version)"
+    ga="$(vbox_ga_version)"
     if vbox_ga_installed; then
-        msg "VirtualBox: Guest Additions su već instalirane."
         vbox_add_user_to_group || true
+        if [[ -n ${host} && -n ${ga} ]] && dpkg --compare-versions "${ga}" lt "${host}"; then
+            if ask_yes_no "VirtualBox: Guest Additions ${ga} su starije od VirtualBox-a na domaćinu (${host}). Ažurirati ih?" d; then
+                OPT_VBOX_GA=yes
+            fi
+        else
+            msg "VirtualBox: Guest Additions su već instalirane${ga:+ (${ga})}."
+        fi
         return 0
     fi
-    msg "Ovo je VirtualBox. Guest Additions (bolji miš, rezolucija, clipboard) instaliraju se sa CD-a."
+    msg "Ovo je VirtualBox. Guest Additions (bolji miš, rezolucija, clipboard, deljene fascikle)."
+    if [[ -n ${host} ]]; then
+        msg "VirtualBox na domaćinu: ${host}. Guest Additions ${host} se instaliraju posle paketa"
+        msg "(sa ubačenog CD-a ili preuzete sa download.virtualbox.org)."
+        OPT_VBOX_GA=yes
+        return 0
+    fi
     local mnt run reply
     mnt="$(mktemp -d)"
     while true; do
@@ -195,13 +198,13 @@ ask_vbox_guest_additions() {
             break
         fi
         if [[ ${ASSUME_YES} == 1 || ! -t 0 ]]; then
-            note "Guest Additions CD nije ubačen. Kasnije: Devices → Insert Guest Additions CD image, pa sudo ./scripts/install_vbox_guest_additions.sh"
+            note "Guest Additions CD nije ubačen. Kasnije: meni Install (dodatno) → VirtualBox Guest Additions"
             break
         fi
         echo "U prozoru virtuelne mašine izaberi: Devices → Insert Guest Additions CD image"
         read -r -p "Pa pritisni Enter (ili upiši n da preskočiš Guest Additions): " reply || reply=n
         if [[ ${reply,,} == n* ]]; then
-            note "Guest Additions preskočene. Kasnije: sudo ./scripts/install_vbox_guest_additions.sh"
+            note "Guest Additions preskočene. Kasnije: meni Install (dodatno) → VirtualBox Guest Additions"
             break
         fi
     done
@@ -212,7 +215,7 @@ install_vbox_guest_additions() {
     [[ ${OPT_VBOX_GA} == yes ]] || return 0
     step "VirtualBox Guest Additions"
     FORKY_USER="${TARGET_USER}" bash "${FB_DIR}/scripts/install_vbox_guest_additions.sh" \
-        || note "Guest Additions nisu instalirane. Pokušaj ručno: sudo ./scripts/install_vbox_guest_additions.sh"
+        || note "Guest Additions nisu instalirane. Kasnije: meni Install (dodatno) → VirtualBox Guest Additions"
 }
 
 # =============================================================================
@@ -358,34 +361,25 @@ install_packages() {
     fi
 }
 
-install_doublecmd() {
-    step "Double Commander"
-    local p
-    if p="$(pick_pkg 'doublecmd-qt|doublecmd-gtk')"; then
-        install_pkgs "${p}"
-        return
-    fi
-    if [[ ${OPT_DOUBLECMD} != yes ]]; then
-        note "Double Commander nije instaliran (nije u Forky-ju). Kasnije: sudo ./scripts/install_doublecmd.sh"
-        return
-    fi
-    msg "Double Commander trenutno nije u Forky-ju; instaliram ga iz zvaničnog upstream repoa."
-    bash "${FB_DIR}/scripts/install_doublecmd.sh" \
-        || note "Double Commander nije instaliran. Pokušaj ručno: sudo ./scripts/install_doublecmd.sh"
-}
-
 install_office() {
     step "Kancelarijski paket: ${OPT_OFFICE}"
     case "${OPT_OFFICE}" in
         libreoffice)
             install_section "${PKG_LIST}" libreoffice
             ;;
-        wps)
-            FORKY_USER="${TARGET_USER}" bash "${FB_DIR}/scripts/install_wps_office.sh" \
-                || note "WPS Office nije instaliran. Preuzmi .deb u ~/Downloads i pokreni: sudo ./scripts/install_wps_office.sh"
+        onlyoffice)
+            bash "${FB_DIR}/scripts/install_onlyoffice.sh" \
+                || note "OnlyOffice nije instaliran. Kasnije: meni Install (dodatno) → OnlyOffice"
             ;;
         none) msg "Preskačem." ;;
     esac
+}
+
+# Prozor za izlaz: Forky-Box verzija obsession-logout-a (GTK3, zatamnjena pozadina, Esc).
+# Debianov GTK3 paket (od 20140608-4) crta crn ekran; vidi extra/obsession/FORKY-BOX.md.
+install_logout_dialog() {
+    bash "${FB_DIR}/scripts/build_obsession.sh" \
+        || note "Prozor za izlaz nije preveden; koristi se Debianov obsession-logout. Kasnije: sudo ./scripts/build_obsession.sh"
 }
 
 install_deadbeef() {
@@ -436,8 +430,8 @@ install_system_files() {
     # da rade i kad se fascikla ~/Forky-Box obriše.
     local share=/usr/local/share/forky-box
     install -d -m 755 "${share}"
-    rm -rf -- "${share:?}/scripts" "${share:?}/lib"
-    cp -r -- "${FB_DIR}/scripts" "${FB_DIR}/lib" "${share}/"
+    rm -rf -- "${share:?}/scripts" "${share:?}/lib" "${share:?}/extra"
+    cp -r -- "${FB_DIR}/scripts" "${FB_DIR}/lib" "${FB_DIR}/extra" "${share}/"
     install -m 644 -- "${FB_DIR}/packages.list" "${share}/packages.list"
     chown -R root:root "${share}"
     chmod -R u=rwX,go=rX "${share}"
@@ -445,6 +439,20 @@ install_system_files() {
 
 # Podrazumevani izgled za ceo sistem: važi za root prozore ("Otvori kao
 # administrator", Synaptic...) i za nove korisnike.
+# Spisak paketa se osvežava sam, jednom dnevno (apt-daily.timer), bez preuzimanja i
+# instaliranja. Tako podsetnik forky-update-check zna za ažuriranja bez lozinke.
+configure_update_lists() {
+    local f=/etc/apt/apt.conf.d/20forky-box-update-lists
+    cat > "${f}" <<'EOF'
+// Forky-Box: spisak paketa se osvežava jednom dnevno (apt-daily.timer), ništa se
+// ne preuzima i ne instalira. Podsetnik za ažuriranje: forky-update-check.
+APT::Periodic::Update-Package-Lists "1";
+EOF
+    chmod 644 "${f}"
+    systemctl enable apt-daily.timer >/dev/null 2>&1 || true
+    msg "Spisak paketa se osvežava jednom dnevno; podsetnik za ažuriranje jednom nedeljno."
+}
+
 configure_system_defaults() {
     step "Podrazumevani izgled za root i nove korisnike"
     local gtk=/etc/gtk-3.0/settings.ini
@@ -534,6 +542,13 @@ configure_system_services() {
         systemctl enable dbus-broker.service >/dev/null 2>&1 || true
         systemctl --global enable dbus-broker.service >/dev/null 2>&1 || true
         msg "dbus-broker je uključen (važi posle restarta)."
+    fi
+    # VirtualBox: verzije domaćina i Guest Additions za meni Install (oznaka ↑ za ažuriranje)
+    if [[ $(systemd-detect-virt --vm 2>/dev/null || true) == oracle ]]; then
+        install -m 644 -- "${FB_DIR}/extra/virtualbox/forky-vbox-versions.service" /etc/systemd/system/
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        systemctl enable forky-vbox-versions.service >/dev/null 2>&1 || true
+        /usr/local/bin/forky-vbox-versions >/dev/null 2>&1 || true
     fi
     if [[ ${OPT_MODEM} == no ]] && systemctl list-unit-files ModemManager.service >/dev/null 2>&1; then
         systemctl disable --now ModemManager.service >/dev/null 2>&1 || true
@@ -752,12 +767,13 @@ main() {
     ask_questions
     configure_apt_sources
     install_packages
-    install_doublecmd
     install_office
+    install_logout_dialog
     install_deadbeef
     install_vbox_guest_additions
     install_system_files
     configure_system_defaults
+    configure_update_lists
     configure_terminal_alternative
     configure_lightdm
     configure_mpd_system

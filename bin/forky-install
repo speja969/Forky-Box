@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # forky-install — naknadna instalacija opcionih delova Forky-Box-a
 #
-#   forky-install --menu      Openbox meni "Install (dodatno)"; ✓ = već instalirano
+#   forky-install --menu      Openbox meni "Install (dodatno)"; ✓ = već instalirano,
+#                             ↑ = ima novija verzija (Guest Additions)
 #   forky-install STAVKA      objašnjenje, potvrda i instalacija u prozoru terminala
 #
-# Stavke: wps libreoffice doublecmd deadbeef firewall modem vbox nvidia
+# Stavke: libreoffice onlyoffice deadbeef firewall modem vbox virtualbox nvidia
 #         themes flatpak vim ytdlp
 # Sve što se pri instalaciji preskoči (ili se korisnik predomisli) dodaje se
 # odavde. Koriste se iste skripte kao u forky-box.sh, iz /usr/local/share/forky-box.
@@ -16,18 +17,19 @@ SCRIPTS="${SHARE}/scripts"
 
 dpkg_ok() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'ok installed'; }
 in_vbox() { [[ $(systemd-detect-virt --vm 2>/dev/null) == oracle ]]; }
+in_vm() { systemd-detect-virt --vm --quiet 2>/dev/null; }
 has_nvidia() { lspci 2>/dev/null | grep -qi 'vga.*nvidia\|3d.*nvidia'; }
 
 # Da li je stavka već instalirana (proverava se bez lozinke)
 installed() {
     case "$1" in
-        wps)         dpkg_ok wps-office ;;
         libreoffice) dpkg_ok libreoffice-writer ;;
-        doublecmd)   command -v doublecmd >/dev/null 2>&1 ;;
+        onlyoffice)  dpkg_ok onlyoffice-desktopeditors ;;
         deadbeef)    [[ -x /opt/deadbeef/bin/deadbeef ]] || command -v deadbeef >/dev/null 2>&1 ;;
         firewall)    grep -qs '^ENABLED=yes' /etc/ufw/ufw.conf ;;
         modem)       [[ $(systemctl is-enabled ModemManager.service 2>/dev/null) == enabled ]] ;;
         vbox)        [[ -x /usr/sbin/VBoxService ]] || compgen -G '/opt/VBoxGuestAdditions-*' >/dev/null ;;
+        virtualbox)  command -v VBoxManage >/dev/null 2>&1 ;;
         nvidia)      dpkg_ok nvidia-driver || command -v nvidia-smi >/dev/null 2>&1 ;;
         themes)      [[ -d ${HOME}/.themes/dt-dark-theme ]] ;;
         flatpak)     command -v flatpak >/dev/null 2>&1 ;;
@@ -41,21 +43,17 @@ installed() {
 item() {
     LABEL="" DESC="" SCRIPT="" ROOT=1 URL="" DEB="" DEB_FILE="" AFTER="" VERB="Instalirati?"
     case "$1" in
-        wps)
-            LABEL="WPS Office"
-            DESC="Kancelarijski paket sličan MS Office-u. Nije u Debianu, pa se prvo sa
-sajta preuzme \"Deb Package\" u ~/Downloads, a odavde se instalira."
-            SCRIPT=install_wps_office.sh URL="https://www.wps.com/office/linux/" DEB="wps-office*.deb" ;;
         libreoffice)
             LABEL="LibreOffice"
             DESC="Kancelarijski paket iz Debiana: Writer, Calc i Impress, sa srpskim
 jezikom i pravopisom."
             SCRIPT=install_libreoffice.sh ;;
-        doublecmd)
-            LABEL="Double Commander"
-            DESC="Fajl menadžer sa dva panela, kao Total Commander. Kad ga nema u Debianu,
-instalira se iz zvaničnog repozitorijuma programa."
-            SCRIPT=install_doublecmd.sh ;;
+        onlyoffice)
+            LABEL="OnlyOffice"
+            DESC="Kancelarijski paket koji najbolje radi sa MS formatima (docx, xlsx, pptx).
+Nije u Debianu: instalira se iz zvaničnog repozitorijuma OnlyOffice-a i posle se
+ažurira zajedno sa sistemom. Veći je i troši više memorije od LibreOffice-a."
+            SCRIPT=install_onlyoffice.sh ;;
         deadbeef)
             LABEL="DeaDBeeF"
             DESC="Muzički plejer. Nije u Debianu, pa se prvo sa sajta preuzme
@@ -75,9 +73,18 @@ modema ili SIM kartice. Bez takvog modema nije potreban."
         vbox)
             LABEL="VirtualBox Guest Additions"
             DESC="Bolji miš, rezolucija koja prati prozor, zajednički clipboard i deljene
-fascikle. Prvo u prozoru VirtualBox-a: Devices → Insert Guest Additions CD image."
-            SCRIPT=install_vbox_guest_additions.sh
+fascikle. Instaliraju se iste verzije kao VirtualBox na domaćinu: sa ubačenog CD-a
+(Devices → Insert Guest Additions CD image) ili preuzete sa download.virtualbox.org.
+Ako na domaćinu nije najnoviji VirtualBox, prozor kaže šta i odakle da preuzmeš."
+            SCRIPT=install_vbox_guest_additions.sh VERB="Instalirati ili ažurirati?"
             AFTER="Restartuj virtuelnu mašinu (sudo reboot)." ;;
+        virtualbox)
+            LABEL="VirtualBox (Oracle)"
+            DESC="Program za virtuelne mašine, najnovija verzija iz zvaničnog Oracle
+repozitorijuma; posle se ažurira zajedno sa sistemom. Extension Pack nije obavezan
+(besplatan samo za ličnu upotrebu) — prozor na kraju kaže odakle se preuzima."
+            SCRIPT=install_virtualbox.sh
+            AFTER="Odjavi se i ponovo prijavi (grupa vboxusers, za USB u mašinama)." ;;
         nvidia)
             LABEL="NVIDIA drajver"
             DESC="Vlasnički NVIDIA drajver iz Debiana (non-free). Sa Secure Boot-om se
@@ -108,23 +115,46 @@ ponovo kad yt-dlp prestane da radi na nekom sajtu."
     esac
 }
 
+# Guest Additions starije od VirtualBox-a na domaćinu? Verzije zapisuje
+# forky-vbox-versions.service pri pokretanju (verzija domaćina traži root).
+vbox_update() {
+    local f=/run/forky-box/vbox-versions host="" ga=""
+    [[ -r ${f} ]] || return 1
+    host="$(sed -n 's/^HOST=//p' "${f}")"
+    ga="$(sed -n 's/^GA=//p' "${f}")"
+    [[ -n ${host} && -n ${ga} ]] || return 1
+    dpkg --compare-versions "${ga}" lt "${host}" || return 1
+    VBOX_UPDATE="${ga} → ${host}"
+}
+
 xml() { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; printf '%s' "${s//\"/&quot;}"; }
 
 menu() {
     local group key
     echo '<openbox_pipe_menu>'
-    echo '<separator label="✓ = već instalirano"/>'
-    for group in "Programi:wps libreoffice doublecmd deadbeef" \
-                 "Sistem:firewall modem vbox nvidia" \
+    echo '<separator label="✓ = već instalirano, ↑ = ima novija verzija"/>'
+    for group in "Programi:libreoffice onlyoffice deadbeef" \
+                 "Sistem:firewall modem vbox virtualbox nvidia" \
                  "Dodaci:themes flatpak vim ytdlp"; do
         # Linija, pa naslov grupe (font: MenuHeader u rc.xml)
         echo '<separator/>'
         echo "<separator label=\"${group%%:*}\"/>"
         for key in ${group#*:}; do
             [[ ${key} == vbox ]] && ! in_vbox && continue
-            [[ ${key} == nvidia ]] && ! has_nvidia && continue
+            [[ ${key} == virtualbox ]] && in_vm && continue
+            if [[ ${key} == nvidia ]] && ! has_nvidia; then
+                # Bez akcije: samo da se zna da stavka postoji.
+                echo '<item label="    NVIDIA drajver (nema NVIDIA kartice)"/>'
+                continue
+            fi
             item "${key}"
-            if installed "${key}"; then mark="✓ "; else mark="    "; fi
+            if [[ ${key} == vbox ]] && vbox_update; then
+                mark="↑ " LABEL="${LABEL} (${VBOX_UPDATE})"
+            elif installed "${key}"; then
+                mark="✓ "
+            else
+                mark="    "
+            fi
             printf '<item label="%s"><action name="Execute"><command>forky-install %s</command></action></item>\n' \
                 "$(xml "${mark}${LABEL}")" "${key}"
         done
@@ -143,7 +173,7 @@ open_terminal() {
     exec x-terminal-emulator -T "Install: ${LABEL}" -e "${run}"
 }
 
-# Najnoviji potpuno preuzet .deb (WPS, DeaDBeeF) u fascikli za preuzimanja.
+# Najnoviji potpuno preuzet .deb (DeaDBeeF) u fascikli za preuzimanja.
 # Firefox dok preuzima napravi prazan fajl sa konačnim imenom i pored njega
 # IME.part, pa se prazni fajlovi i oni sa .part ne računaju.
 find_deb() {
@@ -186,7 +216,7 @@ run_item() {
         echo "${g}Već je instalirano.${n}"
         ask "Pokrenuti ponovo (ponovna instalacija ili ažuriranje)?" n || finish 0
     else
-        # .deb koji se preuzima ručno (WPS, DeaDBeeF): sačekaj da se preuzme,
+        # .deb koji se preuzima ručno (DeaDBeeF): sačekaj da se preuzme,
         # pa pokaži tačno koji je fajl pronađen.
         if [[ -n ${DEB} ]]; then
             local reply size

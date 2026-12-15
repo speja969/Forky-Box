@@ -15,6 +15,8 @@ dbus-x11
 openbox
 obconf
 python3-xdg                         # XDG autostart u Openbox-u (nm-applet, pasystray...)
+python3-gi                          # prozor podsetnika za ažuriranje (forky-update-check)
+gir1.2-gtk-3.0
 lightdm
 lightdm-gtk-greeter
 lightdm-gtk-greeter-settings

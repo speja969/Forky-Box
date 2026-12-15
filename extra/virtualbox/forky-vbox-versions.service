@@ -1,0 +1,13 @@
+# Forky-Box: pri pokretanju zapiše verziju VirtualBox-a na domaćinu i verziju
+# Guest Additions u /run/forky-box/vbox-versions. Meni Install (dodatno) radi bez
+# lozinke, pa odatle zna kad treba ažurirati Guest Additions (oznaka ↑).
+[Unit]
+Description=Forky-Box: verzije VirtualBox-a i Guest Additions
+ConditionVirtualization=oracle
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/forky-vbox-versions
+
+[Install]
+WantedBy=multi-user.target

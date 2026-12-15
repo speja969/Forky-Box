@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# forky-update-check — podsetnik za ažuriranje sistema (najviše jednom nedeljno)
+#
+#   forky-update-check --watch   (autostart) proverava 5 min posle prijave, pa na 6 sati
+#   forky-update-check --now     proveri odmah, bez čekanja nedelju dana
+#   forky-update-check --off     isključi podsetnik   (--on ga vraća)
+#
+# Kad ima ažuriranja i prošlo je 7 dana od prethodnog pitanja, otvori prozor:
+# "Ažuriraj" pokreće forky-update (apt full-upgrade u terminalu, uz lozinku),
+# "Podseti me sutra" pita ponovo za dan. Spisak paketa sistem osvežava sam,
+# jednom dnevno (apt-daily.timer, /etc/apt/apt.conf.d/20forky-box-update-lists),
+# pa provera ne traži lozinku i ništa ne preuzima.
+
+set -u
+
+STATE_DIR="${XDG_STATE_HOME:-${HOME}/.local/state}/forky-box"
+NEXT_FILE="${STATE_DIR}/update-check-next"     # vreme sledećeg pitanja (epoch)
+OFF_FILE="${STATE_DIR}/update-check-off"
+INTERVAL=$((7 * 86400))
+SNOOZE=86400
+
+updates() {  # imena paketa koji imaju novu verziju
+    LC_ALL=C apt list --upgradable 2>/dev/null | grep '\[upgradable from:' | cut -d/ -f1
+}
+
+lists_age() {  # koliko je star spisak paketa, rečima
+    local newest age
+    newest="$(find /var/lib/apt/lists -maxdepth 1 -name '*Release' -printf '%T@\n' 2>/dev/null \
+              | sort -n | tail -n 1 | cut -d. -f1)"
+    [[ -n ${newest} ]] || { echo "nepoznato kada"; return; }
+    age=$(( ($(date +%s) - newest) / 3600 ))
+    if (( age < 24 )); then echo "pre ${age} h"; else echo "pre $(( age / 24 )) dana"; fi
+}
+
+vbox_note() {  # Guest Additions starije od VirtualBox-a na domaćinu?
+    local f=/run/forky-box/vbox-versions host ga
+    [[ -r ${f} ]] || return 0
+    host="$(sed -n 's/^HOST=//p' "${f}")"; ga="$(sed -n 's/^GA=//p' "${f}")"
+    [[ -n ${host} && -n ${ga} ]] && dpkg --compare-versions "${ga}" lt "${host}" \
+        && echo "Guest Additions ${ga} → ${host}: meni Install (dodatno)."
+}
+
+# Prozor (GTK3 preko python3-gi). Izlaz 0 = Ažuriraj, 1 = kasnije.
+ask() {
+    python3 -I - "$@" <<'PY'
+import sys
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk, GLib
+
+count, age, vbox = sys.argv[1], sys.argv[2], sys.argv[3]
+pkgs = sys.argv[4:]
+result = {"code": 1}
+
+win = Gtk.Window(title="Ažuriranje sistema")
+win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+win.set_position(Gtk.WindowPosition.CENTER)
+win.set_keep_above(True)
+win.set_resizable(False)
+win.set_icon_name("system-software-update")
+win.connect("destroy", Gtk.main_quit)
+def on_key(w, e):
+    if e.keyval == Gdk.KEY_Escape:
+        w.destroy()
+        return True
+    return False
+win.connect("key-press-event", on_key)
+
+box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+box.set_border_width(16)
+win.add(box)
+
+top = Gtk.Box(spacing=14)
+icon = Gtk.Image.new_from_icon_name("system-software-update", Gtk.IconSize.DIALOG)
+icon.set_valign(Gtk.Align.START)
+top.pack_start(icon, False, False, 0)
+text = Gtk.Label(xalign=0)
+esc = GLib.markup_escape_text
+n = int(count)
+if n % 10 == 1 and n % 100 != 11:
+    head = f"Dostupno je {n} ažuriranje."
+elif 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+    head = f"Dostupna su {n} ažuriranja."
+else:
+    head = f"Dostupno je {n} ažuriranja."
+lines = [f"<b><big>{esc(head)}</big></b>",
+         f"Spisak paketa je osvežen {esc(age)}.",
+         "",
+         "Da li da pokrenem ažuriranje sistema (apt full-upgrade)?",
+         "Otvoriće se terminal; biće potrebna lozinka."]
+if vbox:
+    lines += ["", esc(vbox)]
+text.set_markup("\n".join(lines))
+top.pack_start(text, True, True, 0)
+box.pack_start(top, False, False, 0)
+
+exp = Gtk.Expander(label="Paketi")
+sw = Gtk.ScrolledWindow()
+sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+sw.set_size_request(-1, 180)
+tv = Gtk.TextView(editable=False, cursor_visible=False, monospace=True)
+tv.get_buffer().set_text("\n".join(pkgs))
+sw.add(tv)
+exp.add(sw)
+box.pack_start(exp, False, False, 0)
+
+buttons = Gtk.Box(spacing=8, halign=Gtk.Align.END)
+later = Gtk.Button.new_with_mnemonic("_Podseti me sutra")
+later.connect("clicked", lambda b: win.destroy())
+update = Gtk.Button.new_with_mnemonic("_Ažuriraj")
+update.get_style_context().add_class("suggested-action")
+def do_update(_b):
+    result["code"] = 0
+    win.destroy()
+update.connect("clicked", do_update)
+buttons.pack_start(later, False, False, 0)
+buttons.pack_start(update, False, False, 0)
+box.pack_start(buttons, False, False, 0)
+
+win.show_all()
+update.grab_focus()
+Gtk.main()
+sys.exit(result["code"])
+PY
+}
+
+check() {  # $1 = 1: bez čekanja nedelju dana
+    local force="${1:-0}" now next
+    [[ -e ${OFF_FILE} && ${force} != 1 ]] && return 0
+    now="$(date +%s)"
+    next="$(cat -- "${NEXT_FILE}" 2>/dev/null || echo 0)"
+    [[ ${next} =~ ^[0-9]+$ ]] || next=0
+    (( force == 1 || now >= next )) || return 0
+
+    local -a pkgs
+    mapfile -t pkgs < <(updates)
+    if (( ${#pkgs[@]} == 0 )); then
+        [[ ${force} == 1 ]] && notify-send -i system-software-update "Ažuriranje sistema" "Sistem je ažuran." 2>/dev/null
+        return 0
+    fi
+
+    mkdir -p -- "${STATE_DIR}"
+    if ask "${#pkgs[@]}" "$(lists_age)" "$(vbox_note)" "${pkgs[@]}"; then
+        echo $(( now + INTERVAL )) > "${NEXT_FILE}"
+        forky-update
+    else
+        echo $(( now + SNOOZE )) > "${NEXT_FILE}"
+    fi
+}
+
+case "${1:-}" in
+    --watch)
+        # Jedan primerak po korisniku i ekranu
+        exec 9>"${XDG_RUNTIME_DIR:-/tmp}/forky-update-check-${UID}.lock"
+        flock -n 9 || exit 0
+        sleep 300
+        while true; do
+            check 0
+            sleep 21600
+        done
+        ;;
+    --now) check 1 ;;
+    --off) mkdir -p -- "${STATE_DIR}"; : > "${OFF_FILE}"; echo "Podsetnik za ažuriranje je isključen (--on ga vraća)." ;;
+    --on)  rm -f -- "${OFF_FILE}"; echo "Podsetnik za ažuriranje je uključen." ;;
+    *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

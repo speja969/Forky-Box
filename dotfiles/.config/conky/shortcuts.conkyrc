@@ -67,7 +67,6 @@ Win + r${alignr}Run (gmrun)
 Win + Space${alignr}Menu
 Win + t${alignr}Terminal
 Win + f${alignr}File Manager
-Win + c${alignr}Double Commander
 Win + w${alignr}Web Browser
 Win + e${alignr}Editor
 Win + h${alignr}Htop

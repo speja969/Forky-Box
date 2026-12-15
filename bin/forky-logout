@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # forky-logout — prozor za izlaz (Super + x i stavka Exit u Openbox meniju).
 #
-# Otvara obsession-logout (paket obsession): zatamni ekran i ponudi Shutdown,
-# Reboot, Suspend, Hibernate i Logout. Prikazuje samo ono što sistem (logind)
-# dozvoljava, a gašenje i restart ne traže sudo lozinku.
-# Zaključavanje ekrana je na Super + l.
+# Otvara obsession-logout: zatamni ekran i ponudi Shutdown, Reboot, Suspend,
+# Hibernate i Logout. Prikazuje samo ono što sistem (logind) dozvoljava, a gašenje
+# i restart ne traže sudo lozinku. Esc ili Cancel zatvara prozor.
+# Forky-Box verzija je u /usr/local/bin (GTK3, extra/obsession/FORKY-BOX.md);
+# slike dugmadi i prevodi su iz Debianovog paketa obsession.
+# Zaključavanje ekrana je na Super + l; pre Suspend/Hibernate ekran se zaključava
+# komandom iz ~/.config/obsession.conf (xscreensaver-command -lock).
 #
 # Ako obsession nije instaliran (sudo apt install obsession), koristi se
 # stari dmenu meni.

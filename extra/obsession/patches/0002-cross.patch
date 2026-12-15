@@ -1,0 +1,48 @@
+Author: Helmut Grohne <helmut@subdivi.de>
+Last-Update: 2018-03-19
+Bug-Debian: https://bugs.debian.org/893521
+Description: Enable cross building
+
+Index: obsession-20140608/Makefile
+===================================================================
+--- obsession-20140608.orig/Makefile
++++ obsession-20140608/Makefile
+@@ -5,10 +5,11 @@
+ 
+ 
+ # Building flags.
++PKG_CONFIG ?= pkg-config
+ CFLAGS ?=-march=native -mtune=generic -O2 -Wall
+ VALAFLAGS:=$(foreach w,$(LDFLAGS) $(CFLAGS) $(CPPFLAGS),-X $(w))
+-CFLAGS +=$(shell pkg-config --cflags gtk+-2.0 dbus-1 x11 gio-unix-2.0) -I.
+-LDFLAGS+=$(shell pkg-config --libs gtk+-2.0 glib-2.0 dbus-1 x11 gio-unix-2.0)
++CFLAGS +=$(shell $(PKG_CONFIG) --cflags gtk+-2.0 dbus-1 x11 gio-unix-2.0) -I.
++LDFLAGS+=$(shell $(PKG_CONFIG) --libs gtk+-2.0 glib-2.0 dbus-1 x11 gio-unix-2.0)
+ 
+ # PO and MO files
+ LINGUAS= $(shell ls po/*.po)
+@@ -21,22 +22,19 @@
+ 
+ .c.o:
+ 	@echo "Compiling $<"
+-	@gcc -o $@ -c $< $(CFLAGS) $(CPPFLAGS)
++	@$(CC) -o $@ -c $< $(CFLAGS) $(CPPFLAGS)
+ 
+ obsession-exit: obsession-exit.o dbus-interface.o obsession-common.o config.h
+ 	@echo "Building $@"
+ 	@$(CC) -o $@ $(filter-out %.h,$^) $(LDFLAGS)
+-	@strip -s $@
+ 
+ obsession-logout: obsession-logout.o dbus-interface.o obsession-common.o config.h
+ 	@echo "Building $@"
+ 	@$(CC) -o $@ $(filter-out %.h,$^) $(LDFLAGS)
+-	@strip -s $@
+ 
+ xdg-autostart:  autostart/xdg-autostart.vala
+ 	@echo "Building $@"
+-	@valac -o $@ $(VALAFLAGS) $^
+-	@strip -s $@
++	@valac --cc=$(CC) --pkg-config=$(PKG_CONFIG) -o $@ $(VALAFLAGS) $^
+ 
+ po/%.mo: po/%.po
+ 	msgfmt -o $@ $<

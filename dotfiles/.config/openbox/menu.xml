@@ -17,6 +17,7 @@
 		<item label="Alternatives"><action name="Execute"><command>galternatives</command></action></item>
 		<item label="Firewall (status)"><action name="Execute"><command>forky-firewall</command></action></item>
 		<item label="Firewall (opcije)"><action name="Execute"><command>forky-firewall-opcije</command></action></item>
+		<item label="Ažuriraj sistem"><action name="Execute"><command>forky-update</command></action></item>
 		<separator/>
 		<item label="Edit menu.xml"><action name="Execute"><command>geany ~/.config/openbox/menu.xml</command></action></item>
 		<item label="Edit rc.xml (shortcuts)"><action name="Execute"><command>geany ~/.config/openbox/rc.xml</command></action></item>
@@ -31,7 +32,7 @@
 	</menu>
 
 	<!-- Kancelarijski programi i multimedija: grupe iz forky-appmenu, pa se menjaju same
-	     kad se nešto instalira (npr. WPS ili LibreOffice iz menija Install). -->
+	     kad se nešto instalira (npr. LibreOffice ili OnlyOffice iz menija Install). -->
 	<menu id="office-menu" label="Office" execute="forky-appmenu --group Office"/>
 	<menu id="multimedia-menu" label="Multimedia" execute="forky-appmenu --group Multimedia"/>
 

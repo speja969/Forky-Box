@@ -1,0 +1,82 @@
+--- a/obsession-logout.c
++++ b/obsession-logout.c
+@@ -52,7 +52,12 @@
+ static void cancel_clicked(GtkButton * button, gpointer user_data);
+ static GtkPositionType get_banner_position(void);
+ static GdkPixbuf * get_background_pixbuf(void);
++#ifdef ENABLE_GTK3
++gboolean draw_event(GtkWidget * widget, cairo_t * cr, GdkPixbuf * pixbuf);
++#else
+ gboolean expose_event(GtkWidget * widget, GdkEventExpose * event, GdkPixbuf * pixbuf);
++#endif
++static gboolean key_press_event(GtkWidget * widget, GdkEventKey * event, gpointer user_data);
+ 
+ 
+ /* Handler for "clicked" signal on Logout button. */
+@@ -204,6 +209,18 @@
+ 	return pixbuf;
+ }
+ 
++#ifdef ENABLE_GTK3
++/* GTK3: handler for "draw" on background (GTK3 has no "expose_event"). */
++gboolean draw_event(GtkWidget * widget, cairo_t * cr, GdkPixbuf * pixbuf)
++{
++	if (pixbuf != NULL)
++	{
++		gdk_cairo_set_source_pixbuf(cr, pixbuf, 0, 0);
++		cairo_paint(cr);
++	}
++	return FALSE;
++}
++#else
+ /* Handler for "expose_event" on background. */
+ gboolean expose_event(GtkWidget * widget, GdkEventExpose * event, GdkPixbuf * pixbuf)
+ {
+@@ -227,6 +244,18 @@
+ 	}
+ 	return FALSE;
+ }
++#endif
++
++/* Esc closes the dialog, same as Cancel. */
++static gboolean key_press_event(GtkWidget * widget, GdkEventKey * event, gpointer user_data)
++{
++	if (event->keyval == GDK_KEY_Escape)
++	{
++		gtk_main_quit();
++		return TRUE;
++	}
++	return FALSE;
++}
+ 
+ /* Main program. */
+ int main(int argc, char * argv[])
+@@ -269,7 +298,12 @@
+ 	GdkScreen* screen = gtk_widget_get_screen(window);
+ 	gtk_window_set_default_size(GTK_WINDOW(window), gdk_screen_get_width(screen), gdk_screen_get_height(screen));
+ 	gtk_widget_set_app_paintable(window, TRUE);
++#ifdef ENABLE_GTK3
++	g_signal_connect(G_OBJECT(window), "draw", G_CALLBACK(draw_event), pixbuf);
++#else
+ 	g_signal_connect(G_OBJECT(window), "expose_event", G_CALLBACK(expose_event), pixbuf);
++#endif
++	g_signal_connect(G_OBJECT(window), "key-press-event", G_CALLBACK(key_press_event), NULL);
+ 
+ 	/* Toplevel container */
+ 	GtkWidget* alignment = gtk_alignment_new(0.5, 0.5, 0.0, 0.0);
+@@ -277,6 +311,15 @@
+ 
+ 	GtkWidget* center_area = gtk_event_box_new();
+ 	gtk_container_add(GTK_CONTAINER(alignment), center_area);
++#ifdef ENABLE_GTK3
++	gtk_widget_set_name(center_area, "obsession-panel");
++	GtkCssProvider * css = gtk_css_provider_new();
++	gtk_css_provider_load_from_data(css,
++		"#obsession-panel { background-color: @theme_bg_color; }", -1, NULL);
++	gtk_style_context_add_provider_for_screen(gtk_widget_get_screen(window),
++		GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
++	g_object_unref(css);
++#endif
+ 
+ 	GtkWidget* center_vbox = gtk_vbox_new(FALSE, 6);
+ 	gtk_container_set_border_width(GTK_CONTAINER(center_vbox), 12);

@@ -1,0 +1,35 @@
+--- a/config.h
++++ b/config.h
+@@ -6,7 +6,7 @@
+ /* Define to the version of this package. */
+ #define PACKAGE_VERSION     "0.4.6"
+ 
+-//#define ENABLE_GTK3 1
++#define ENABLE_GTK3         1
+ #define ENABLE_NLS          1
+ 
+ #define GETTEXT_PACKAGE     "obsession-logout"
+--- a/INSTALL
++++ b/INSTALL
+@@ -21,7 +21,7 @@
+ 
+ 
+ ## Dependencies
+-	* gtk+ 2
++	* gtk+ 3
+ 	* glib 2
+ 	* dbus
+ 	* xlock (optional)
+--- a/Makefile
++++ b/Makefile
+@@ -8,8 +8,8 @@
+ PKG_CONFIG ?= pkg-config
+ CFLAGS ?=-march=native -mtune=generic -O2 -Wall
+ VALAFLAGS:=$(foreach w,$(LDFLAGS) $(CFLAGS) $(CPPFLAGS),-X $(w))
+-CFLAGS +=$(shell $(PKG_CONFIG) --cflags gtk+-2.0 dbus-1 x11 gio-unix-2.0) -I.
+-LDFLAGS+=$(shell $(PKG_CONFIG) --libs gtk+-2.0 glib-2.0 dbus-1 x11 gio-unix-2.0)
++CFLAGS +=$(shell $(PKG_CONFIG) --cflags gtk+-3.0 dbus-1 x11 gio-unix-2.0) -I.
++LDFLAGS+=$(shell $(PKG_CONFIG) --libs gtk+-3.0 glib-2.0 dbus-1 x11 gio-unix-2.0)
+ 
+ # PO and MO files
+ LINGUAS= $(shell ls po/*.po)

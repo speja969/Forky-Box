@@ -9,7 +9,7 @@ Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je
 | `find ~ -type f \| xargs chmod 777` na kraju skripte | Svaki fajl u home-u postaje izvršiv i svako može da ga menja. SSH zbog toga odbija ključeve. | Fajlovi se instaliraju sa `install -m 644/755` i ispravnim vlasnikom. `777` se ne koristi nigde. |
 | `chmod 777` na `/usr/bin/debinfo`, `/usr/share/backgrounds`, `/usr/share/icons/...` | Svaki korisnik (i svaki program) može da podmetne izmenjen sistemski fajl. | Sistemski fajlovi imaju vlasnika root i dozvole 755/644. Skripte idu u `/usr/local/bin`. |
 | README: `sudo chmod --recursive 777 .` | Nepotrebno i opasno. | Nije potrebno. Dozvole su ispravne već u git-u. |
-| obmenu-generator iz OBS repoa za **Debian 10**, sa `[trusted=yes]` i ključem u `trusted.gpg.d` | apt prihvata nepotpisane pakete iz tog repoa, a ključ važi za sve repozitorijume. | Zamenjen sa `forky-appmenu`. Jedini spoljni repo (Double Commander) ima `Signed-By` i pinovanje. |
+| obmenu-generator iz OBS repoa za **Debian 10**, sa `[trusted=yes]` i ključem u `trusted.gpg.d` | apt prihvata nepotpisane pakete iz tog repoa, a ključ važi za sve repozitorijume. | Zamenjen sa `forky-appmenu`. Jedini spoljni repo (OnlyOffice, opciono) ima `Signed-By` i pinovanje. |
 | `sudo rm -rf /tmp/*` (addy teme) | Briše privremene fajlove drugih programa i korisnika. | Koristi se sopstveni `mktemp -d`, koji se posle briše. |
 
 ## Greške zbog kojih nešto nije radilo
@@ -36,7 +36,7 @@ Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je
 | `mkdir` bez `-p`, dupli `apt update && upgrade`, `upgrade` umesto `full-upgrade` | Greške pri ponovnom pokretanju i nepotpuna nadogradnja na testing-u. | Skripta je idempotentna i koristi `full-upgrade`. |
 | `contrib`/`non-free` zakomentarisani | `ttf-mscorefonts-installer` i `firmware-linux-nonfree` ne mogu da se instaliraju. | Skripta dodaje `contrib non-free non-free-firmware`, u oba formata izvora (`.list` i deb822 `.sources`). Gasi i `cdrom:` stavku koja ruši `apt update`. |
 | Žična mreža u `/etc/network/interfaces` | NetworkManager je prikazuje kao „unmanaged“. | Jednostavne DHCP stavke se prepuštaju NetworkManager-u (sa rezervnom kopijom). Wi-Fi i statičke adrese se ne diraju. |
-| WPS link `…/10161/wps-office_11.1.0.10161…` | Link više ne radi. | Instalacija iz zvaničnog `.deb` fajla (ili LibreOffice). |
+| WPS link `…/10161/wps-office_11.1.0.10161…` | Link više ne radi. | WPS izbačen (za Linux se više ne održava); LibreOffice iz Debiana ili OnlyOffice iz zvaničnog repoa. |
 | `picom`/compton autostart | Paket ima XDG autostart, pa bi se pokrenula dva kompozitora. | XDG autostart je isključen; pokreće ga `forky-compositor`. |
 
 ## Zamene paketa (ne postoje u Forky-ju ili su zastareli)
@@ -58,7 +58,7 @@ Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je
 | xutils | x11-utils, x11-xserver-utils | xutils je prazan prelazni paket |
 | pm-utils | systemd (`systemctl suspend/hibernate`) | zastareo |
 | resolvconf | (uklonjen) | sukobljava se sa NetworkManager-om |
-| doublecmd-common | **doublecmd-qt6** iz upstream repoa | izbačen iz Forky-ja (GTK2); sam `-common` nije imao program |
+| doublecmd-common | — (izbačen) | izbačen iz Forky-ja (GTK2) i iz Forky-Box-a; za dva panela PCManFM-Qt ima podeljen prikaz (F6) |
 | conky | **conky-all** | `conky` je sada samo izvorni paket; conky-all zbog polutransparentne pozadine (cairo) |
 | obmenu-generator, obamenu | **forky-appmenu** | nije u Debianu |
 | dt-dark-theme (git) | **dt-dark-theme** (Openbox deo, u repou) | DT repo je arhiviran, zato je Openbox deo teme kopiran u repo i podrazumevan je (kao u Bullseye_Box-u). Crvena **Forky-Dark** ostaje u ObConf-u. |
@@ -84,7 +84,7 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   pomeranju postajali providni, a sa 3D ubrzanjem kursor je kasnio nekoliko sekundi.
   Ručno: Settings → Compositor on.
 * LightDM sa temom, ikonicama i pozadinom; Openbox kao podrazumevana sesija.
-* Qt programi (PCManFM-Qt, qBittorrent, Double Commander) prate GTK temu.
+* Qt programi (PCManFM-Qt, qBittorrent) prate GTK temu.
 * PCManFM-Qt: u kontekstnom meniju **Otvori kao administrator** (fascikla ili prazan deo prozora)
   i **Uredi kao administrator** (tekstualni fajlovi, u Geany-ju). Traži lozinku preko lxsudo i
   otvara poseban root prozor sa crvenom trakom „Root Instance“. „Open in Terminal“ sada otvara
@@ -139,7 +139,7 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   `sshd_config` kad ssh ne radi). Settings → Firewall (status) prikazuje trenutno stanje, a
   Settings → Firewall (opcije) objašnjava komande (`komanda --> šta radi`).
 * **Meni Install (dodatno)** (`forky-install`): naknadna instalacija svega što se pri instalaciji
-  preskoči — WPS, LibreOffice, Double Commander, DeaDBeeF, firewall, modem, Guest Additions, NVIDIA,
+  preskoči — LibreOffice, OnlyOffice, DeaDBeeF, firewall, modem, Guest Additions, NVIDIA,
   teme, Flatpak, Vim, yt-dlp; ✓ označava instalirano. Skripte se kopiraju u
   `/usr/local/share/forky-box`. Logika firewall-a je premeštena u `scripts/setup_firewall.sh`.
 * **DeaDBeeF** (muzički plejer): `scripts/install_deadbeef.sh` iz `.deb`-a u `~/Downloads`, pitanje pri
@@ -152,6 +152,22 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   sve ostale programe.
 * **ncmpcpp: Q (Shift+q) gasi sve** — zaustavi muziku, zatvori ncmpcpp i ugasi mpd (q samo
   zatvara ncmpcpp, a muzika svira dalje). mpd se ponovo pokreće sam, plejlista ostaje.
+* **Prozor za izlaz** (obsession-logout): Debianov GTK3 prevod (20140608-4, zbog izbacivanja GTK2
+  iz Forky-ja) crta crn ekran umesto zatamnjene pozadine. Forky-Box ima ispravljenu verziju
+  (`extra/obsession`, zakrpa 0004: signal `draw`, ploča u boji teme, Esc zatvara), prevodi je pri
+  instalaciji u `/usr/local/bin` (alati za prevođenje se posle uklanjaju). Pre Suspend/Hibernate
+  ekran se zaključava (`~/.config/obsession.conf`: `xscreensaver-command -lock`; podrazumevani
+  `xlock` nije instaliran).
+* **OnlyOffice** kao drugi kancelarijski paket (zvanični repo, `Signed-By` + pin); WPS Office i
+  Double Commander izbačeni.
+* **VirtualBox Guest Additions** iste verzije kao VirtualBox na domaćinu: verzija se čita iz DMI-ja
+  mašine (`vboxVer_…`), Guest Additions sa ubačenog CD-a ili preuzete sa download.virtualbox.org
+  (SHA256), pa CD nije obavezan. Ažuriranje iz menija Install (oznaka ↑, `forky-vbox-versions.service`
+  pri pokretanju); kad na domaćinu nije najnoviji VirtualBox, prozor kaže šta i odakle da se preuzme.
+  Na pravom računaru meni nudi **VirtualBox iz Oracle repoa**. NVIDIA stavka se u VM-u vidi kao napomena.
+* **Podsetnik za ažuriranje** (`forky-update-check`): spisak paketa se osvežava jednom dnevno
+  (`APT::Periodic::Update-Package-Lists`), a najviše jednom nedeljno, kad ima ažuriranja, prozor nudi
+  `apt full-upgrade` u terminalu (`forky-update`; i Settings → Ažuriraj sistem).
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.

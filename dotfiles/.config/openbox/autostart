@@ -43,3 +43,7 @@ udiskie --automount --notify --smart-tray &
 
 # Conky panel sa prečicama
 (sleep 5 && conky-session start) &
+
+# Podsetnik za ažuriranje sistema (najviše jednom nedeljno, kad ima ažuriranja).
+# Isključivanje: forky-update-check --off
+forky-update-check --watch &
