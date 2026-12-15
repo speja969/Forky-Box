@@ -32,8 +32,8 @@ forky-wallpaper --watch &
 # Kompozitor (picom; glx ili xrender zavisno od grafičke)
 forky-compositor &
 
-# Panel
-tint2 &
+# Panel: forky-panel pokreće tint2 i vraća ga ako padne (Settings → Restart panel)
+forky-panel --watch &
 
 # Čuvar ekrana i zaključavanje (Win + l)
 xscreensaver --no-splash &

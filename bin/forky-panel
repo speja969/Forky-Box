@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# forky-panel — drži tint2 panel živim
+#
+#   forky-panel --watch    (autostart) pokreće tint2 i ponovo ga pokreće kad padne
+#   forky-panel restart    (Settings → Restart panel) ponovo pokreni panel
+#   forky-panel stop       ugasi panel i nadzor (do sledeće prijave ili restart)
+#
+# tint2 ponekad padne u systray delu (npr. kad neki program, poput Azote-a, ubaci
+# ikonicu 1×1, a kompozitor ne radi). Autor tint2-a savetuje petlju koja ga ponovo
+# pokreće; ovo je ta petlja. Ako tint2 pada stalno (5 puta za redom, svaki put za
+# manje od 10 s), čeka minut i javi obaveštenjem, da se ne vrti u krug.
+
+set -u
+
+rt="${XDG_RUNTIME_DIR:-/tmp}"
+disp="${DISPLAY:-:0}"
+disp="${disp//[^0-9.]/}"
+LOCK="${rt}/forky-panel-${UID}-${disp}.lock"
+STOP="${rt}/forky-panel-${UID}-${disp}.stop"
+RESTART="${rt}/forky-panel-${UID}-${disp}.restart"
+BACKOFF="${FORKY_PANEL_BACKOFF:-60}"
+
+watching() {  # da li već radi nadzor (drži zaključavanje)?
+    ! flock -n "${LOCK}" true 2>/dev/null
+}
+
+stop_tint2() { pkill -u "${UID}" -x tint2 2>/dev/null; }
+
+watch() {
+    command -v tint2 >/dev/null 2>&1 || { echo "forky-panel: tint2 nije instaliran" >&2; exit 1; }
+    exec 9>"${LOCK}"
+    flock -n 9 || exit 0          # nadzor već radi
+    rm -f -- "${STOP}" "${RESTART}"
+    local fails=0 start rc
+    while true; do
+        start="$(date +%s)"
+        tint2 9>&- &              # tint2 ne nasleđuje zaključavanje
+        wait $! ; rc=$?
+        [[ -e ${STOP} ]] && break
+        # Odjava: X server više ne postoji
+        xprop -root -display "${DISPLAY:-:0}" _NET_SUPPORTING_WM_CHECK >/dev/null 2>&1 || break
+        if [[ -e ${RESTART} ]]; then  # ručni restart: odmah, bez brojanja
+            rm -f -- "${RESTART}"
+            fails=0
+            continue
+        fi
+        echo "forky-panel: tint2 je izašao (kod ${rc}); ponovo ga pokrećem" >&2
+        if (( $(date +%s) - start < 10 )); then fails=$((fails + 1)); else fails=0; fi
+        if (( fails >= 5 )); then
+            notify-send -u critical -i dialog-warning "Panel (tint2) stalno pada" \
+                "Ponovo pokušavam za ${BACKOFF} s. Zapis: ~/.xsession-errors" 2>/dev/null
+            sleep "${BACKOFF}"
+            fails=0
+        else
+            sleep 1
+        fi
+    done
+}
+
+case "${1:-}" in
+    --watch) watch ;;
+    restart)
+        if watching; then
+            : > "${RESTART}"
+            stop_tint2                # nadzor ga odmah pokreće ponovo
+        else
+            stop_tint2
+            sleep 0.3
+            setsid -f forky-panel --watch >/dev/null 2>&1
+        fi
+        ;;
+    stop) : > "${STOP}"; stop_tint2 ;;
+    *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

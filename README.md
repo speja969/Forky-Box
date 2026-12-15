@@ -172,7 +172,7 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 | Namena | Program | Napomena |
 |---|---|---|
 | Prozori | Openbox, ObConf | tema **dt-dark-theme** (DT, zelena; kao u Bullseye_Box-u), u ObConf-u i **Forky-Dark** (crvena) |
-| Panel | tint2 | kalendar na klik na sat (gsimplecal) |
+| Panel | tint2 | kalendar na klik na sat (gsimplecal); ako tint2 padne, `forky-panel` ga vrati za sekundu (Settings → Restart panel ga pokreće ponovo ručno) |
 | Kompozitor | **picom** | zamena za compton, sam bira glx ili xrender |
 | Prijava | LightDM + GTK greeter | Arc-Dark, Oxygen ikonice, pozadina |
 | Teme | Arc-Dark; ikonice **Oxygen** (KDE), Papirus-Dark, Numix | Qt programi prate GTK temu; tema ikonica se menja u lxappearance |
@@ -341,7 +341,7 @@ bin/                  pomoćni programi -> /usr/local/bin
                        forky-azote, forky-kbd, forky-ncmpcpp-help,
                        forky-mpd-add, forky-firewall, forky-firewall-opcije,
                        forky-install, forky-logout, forky-compositor,
-                       forky-appmenu, forky-update, forky-update-check,
+                       forky-appmenu, forky-panel, forky-update, forky-update-check,
                        forky-vbox-versions, conky-session)
 dotfiles/             podešavanja -> home korisnika
 themes/               Openbox teme: dt-dark-theme (podrazumevana), Forky-Dark

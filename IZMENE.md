@@ -168,6 +168,10 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
 * **Podsetnik za ažuriranje** (`forky-update-check`): spisak paketa se osvežava jednom dnevno
   (`APT::Periodic::Update-Package-Lists`), a najviše jednom nedeljno, kad ima ažuriranja, prozor nudi
   `apt full-upgrade` u terminalu (`forky-update`; i Settings → Ažuriraj sistem).
+* **Panel se vraća sam** (`forky-panel --watch` u autostart-u): tint2 ume da padne u systray delu
+  (npr. posle Azote-ove ikonice 1×1 bez kompozitora), pa ga petlja ponovo pokrene za sekundu — kao
+  što savetuje autor tint2-a. Settings → Restart panel ne pravi dva panela; kad tint2 pada stalno,
+  petlja čeka minut i javi obaveštenjem.
 * udiskie (automatsko montiranje), dunst (obaveštenja), gsimplecal (kalendar na satu).
 * Pitanja na početku, a zatim instalacija bez prekida. Na kraju se prikazuje spisak paketa
   koji nisu pronađeni i zapisnik u `/var/log/forky-box-install.log`.
