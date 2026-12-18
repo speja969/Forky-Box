@@ -355,6 +355,7 @@ scripts/              dodatne instalacije
 extra/                obsession (prozor za izlaz, ispravljen za GTK3), VirtualBox dodaci
 docs/                 saveti i slika ekrana
 IZMENE.md             tehničke odluke: zašto je nešto urađeno baš tako
+LICENSE               GNU GPL, verzija 3
 ```
 
 ## Zasluge
@@ -364,3 +365,9 @@ IZMENE.md             tehničke odluke: zašto je nešto urađeno baš tako
 * screeny: Addy ([addy-dclxvi](https://github.com/addy-dclxvi))
 * obsession-logout: Fabrice Thiroux ([obsession](https://bitbucket.org/fabriceT/obsession)), GPL-3+; GTK3 zakrpe iz Debiana (Fabien Givors) i Forky-Box
 * Pozadine: [Pixabay](https://pixabay.com)
+
+## Licenca
+
+Forky-Box je slobodan softver pod licencom **GNU General Public License, verzija 3** (GPL-3.0),
+vidi [LICENSE](LICENSE). Delovi drugih autora (navedeni u Zaslugama), teme i pozadine zadržavaju
+svoje licence.
