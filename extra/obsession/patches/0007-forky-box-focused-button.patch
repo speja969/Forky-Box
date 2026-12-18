@@ -1,0 +1,31 @@
+--- a/obsession-logout.c
++++ b/obsession-logout.c
+@@ -38,7 +38,16 @@
+ #define FB_TEXT_COLOR "#f4ea07"		/* text colour (conky yellow) */
+ #endif
+ #ifndef FB_HOVER_COLOR
+-#define FB_HOVER_COLOR "#ffffff"			/* button text under the mouse / with focus */
++#define FB_HOVER_COLOR "#fff59d"			/* button text under the mouse / with focus (light lemon) */
++#endif
++#ifndef FB_FOCUS_BG
++#define FB_FOCUS_BG "#5c6375"			/* focused button (Enter): background */
++#endif
++#ifndef FB_FOCUS_BORDER
++#define FB_FOCUS_BORDER "#f4ea07"		/* focused button: 1 px border */
++#endif
++#ifndef FB_FOCUS_GLOW
++#define FB_FOCUS_GLOW "alpha(#f4ea07, 0.7)"	/* focused button: glow around it */
+ #endif
+ #ifndef FB_ICON_PX
+ #define FB_ICON_PX 28				/* button icons, in pixels */
+@@ -363,6 +372,10 @@
+ 		"#obsession-panel label { font-size: " FB_FONT_SIZE "; color: " FB_TEXT_COLOR "; }\n"
+ 		"#obsession-panel button:hover label, #obsession-panel button:focus label"
+ 		" { color: " FB_HOVER_COLOR "; }\n"
++		/* The focused button (what Enter does) must stand out clearly. */
++		"#obsession-panel button:focus { background-color: " FB_FOCUS_BG ";"
++		" border-color: " FB_FOCUS_BORDER "; box-shadow: 0 0 6px 1px " FB_FOCUS_GLOW "; }\n"
++		"#obsession-panel button:focus label { font-weight: bold; }\n"
+ 		"#obsession-panel #obsession-error { color: @error_color; }\n", -1, NULL);
+ 	gtk_style_context_add_provider_for_screen(gtk_widget_get_screen(window),
+ 		GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);

@@ -250,7 +250,8 @@ Logout (samo ono što sistem dozvoljava); **Esc** ili Cancel ga zatvara, a pre S
 ekran se zaključa (`~/.config/obsession.conf`). Debian je obsession za Forky prebacio na GTK3, ali
 taj prevod umesto zatamnjene pozadine crta crn ekran, pa Forky-Box ima svoju ispravljenu verziju
 (`extra/obsession`, prevodi se pri instalaciji u `/usr/local/bin`; ista radi na Trixie-ju i na
-Forky-ju). Slova su 12 pt, žuta kao conky, a ikonice 28 px; menjaju se i bez ponovnog prevođenja,
+Forky-ju). Slova su 12 pt, žuta kao conky, a ikonice 28 px; dugme koje radi Enter (na početku
+Shutdown) ima žuti okvir i sjaj i podebljana limun slova. Izgled se menja i bez ponovnog prevođenja,
 u `~/.config/gtk-3.0/gtk.css`. Detalji: [extra/obsession/FORKY-BOX.md](extra/obsession/FORKY-BOX.md).
 Na postojećoj mašini: `sudo ./scripts/build_obsession.sh`.
 
