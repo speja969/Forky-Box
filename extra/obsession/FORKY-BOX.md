@@ -19,11 +19,33 @@ Izvorni kod 20140608 sa primenjenim zakrpama iz `patches/`:
 |---|---|---|
 | 0001, 0002, 0003 | Debian 20140608-4 | čišćenje, cross build, GTK3 |
 | 0004 | Forky-Box | GTK3: pozadina preko signala `draw`, ploča u boji teme (`@theme_bg_color`), **Esc zatvara prozor** |
+| 0005 | Forky-Box | slova 12 pt, žuta `#f4ea07` (kao conky), belo pod mišem i na dugmetu sa fokusom; ikonice iz teme ikonica, sve 28 px (`system-reboot` i `system-suspend-hibernate`, a slike iz paketa obsession samo kao rezerva); red za grešku skriven dok greške nema |
+| 0006 | Forky-Box | prikazuju se samo radnje koje logind dozvoljava (`yes` ili `challenge`); originalna provera `g_strcmp0(s, "yes") \|\| g_strcmp0(s, "challenge")` bila je tačna za svaki odgovor, pa su se prikazivala i dugmad koja ne rade (npr. Hibernate bez dovoljno velikog swap-a) |
 
 `config.h` ima `PREFIX "/usr"`, pa program koristi slike dugmadi i prevode iz Debianovog paketa
 `obsession` (`/usr/share/obsession/images`, `/usr/share/locale`). Taj paket zato ostaje
 instaliran, a ovaj program ide u `/usr/local/bin/obsession-logout`, koji je u PATH-u ispred
 `/usr/bin`.
+
+## Izgled
+
+Podrazumevane vrednosti su na početku `obsession-logout.c` (`FB_FONT_SIZE`, `FB_TEXT_COLOR`,
+`FB_HOVER_COLOR`, `FB_ICON_PX`). Slova mogu da se promene i bez ponovnog prevođenja, u
+`~/.config/gtk-3.0/gtk.css` (ima prednost nad programom; važi od sledećeg otvaranja prozora):
+
+```css
+#obsession-panel label { font-size: 13pt; color: #4cd472; }
+#obsession-panel button:hover label, #obsession-panel button:focus label { color: #ffffff; }
+```
+
+Veličina ikonica se menja samo u `FB_ICON_PX` (pa `sudo ./scripts/build_obsession.sh`).
+
+## Koje dugme se prikazuje
+
+Shutdown, Reboot, Suspend i Hibernate samo kad logind kaže `yes` ili `challenge` (radnja posle
+unosa lozinke). Provera ručno: `busctl call org.freedesktop.login1 /org/freedesktop/login1
+org.freedesktop.login1.Manager CanHibernate` (isto `CanPowerOff`, `CanReboot`, `CanSuspend`);
+odgovor `na` ili `no` znači da dugmeta nema. Switch User se prikazuje uz LightDM (`dm-tool`).
 
 ## Prevođenje
 

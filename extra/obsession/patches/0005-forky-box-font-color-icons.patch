@@ -1,0 +1,228 @@
+--- a/obsession-logout.c
++++ b/obsession-logout.c
+@@ -29,6 +29,21 @@
+ #include "dbus-interface.h"
+ #include "obsession.h"
+ 
++/* Forky-Box: look of the dialog. Can also be changed without rebuilding, in
++ * ~/.config/gtk-3.0/gtk.css (#obsession-panel selectors there take precedence). */
++#ifndef FB_FONT_SIZE
++#define FB_FONT_SIZE "12pt"			/* text (theme base font: Ubuntu 10) */
++#endif
++#ifndef FB_TEXT_COLOR
++#define FB_TEXT_COLOR "#f4ea07"		/* text colour (conky yellow) */
++#endif
++#ifndef FB_HOVER_COLOR
++#define FB_HOVER_COLOR "#ffffff"			/* button text under the mouse / with focus */
++#endif
++#ifndef FB_ICON_PX
++#define FB_ICON_PX 28				/* button icons, in pixels */
++#endif
++
+ /* Command parameters. */
+ static char * prompt = NULL;
+ static char * banner_side = NULL;
+@@ -60,6 +75,35 @@
+ static gboolean key_press_event(GtkWidget * widget, GdkEventKey * event, gpointer user_data);
+ 
+ 
++/* Forky-Box: button icon of a fixed size. The first name comes from the icon theme
++ * (Oxygen, Papirus...), the fallback is an image from the obsession package. */
++static GtkWidget * button_image(const char * name, const char * fallback)
++{
++	const char * names[] = { name, fallback, NULL };
++	GIcon * icon = g_themed_icon_new_from_names((char **) names, (fallback != NULL) ? 2 : 1);
++	GtkWidget * image = gtk_image_new_from_gicon(icon, GTK_ICON_SIZE_BUTTON);
++	gtk_image_set_pixel_size(GTK_IMAGE(image), FB_ICON_PX);
++	g_object_unref(icon);
++	return image;
++}
++
++/* Forky-Box: icon left, always visible (GTK3 hides button images by default). */
++static void set_button_image(GtkWidget * button, GtkWidget * image)
++{
++	gtk_button_set_image(GTK_BUTTON(button), image);
++#ifdef ENABLE_GTK3
++	gtk_button_set_always_show_image(GTK_BUTTON(button), TRUE);
++#endif
++	gtk_button_set_alignment(GTK_BUTTON(button), 0.0, 0.5);
++}
++
++/* Forky-Box: show an error under the buttons (the label is hidden until then). */
++static void show_error(HandlerContext * handler_context, const char * message)
++{
++	gtk_label_set_text(GTK_LABEL(handler_context->error_label), message);
++	gtk_widget_set_visible(handler_context->error_label, message != NULL && *message != '\0');
++}
++
+ /* Handler for "clicked" signal on Logout button. */
+ static void logout_clicked(GtkButton * button, HandlerContext * handler_context)
+ {
+@@ -72,13 +116,13 @@
+ static void shutdown_clicked(GtkButton * button, HandlerContext * handler_context)
+ {
+ 	GError *err = NULL;
+-	gtk_label_set_text(GTK_LABEL(handler_context->error_label), NULL);
++	show_error(handler_context, NULL);
+ 
+ 	system_poweroff (handler_context, err);
+ 
+ 	if (err)
+ 	{
+-		gtk_label_set_text(GTK_LABEL(handler_context->error_label), err->message);
++		show_error(handler_context, err->message);
+ 		g_error_free (err);
+ 	}
+ 	else gtk_main_quit();
+@@ -88,13 +132,13 @@
+ static void reboot_clicked(GtkButton * button, HandlerContext * handler_context)
+ {
+ 	GError *err = NULL;
+-	gtk_label_set_text(GTK_LABEL(handler_context->error_label), NULL);
++	show_error(handler_context, NULL);
+ 
+ 	system_reboot (handler_context, err);
+ 
+ 	if (err)
+ 	{
+-		gtk_label_set_text(GTK_LABEL(handler_context->error_label), err->message);
++		show_error(handler_context, err->message);
+ 		g_error_free (err);
+ 	}
+ 	else gtk_main_quit();
+@@ -104,13 +148,13 @@
+ static void suspend_clicked(GtkButton * button, HandlerContext * handler_context)
+ {
+ 	GError *err = NULL;
+-	gtk_label_set_text(GTK_LABEL(handler_context->error_label), NULL);
++	show_error(handler_context, NULL);
+ 
+ 	system_suspend (handler_context, err);
+ 
+ 	if (err)
+ 	{
+-		gtk_label_set_text(GTK_LABEL(handler_context->error_label), err->message);
++		show_error(handler_context, err->message);
+ 		g_error_free (err);
+ 	}
+ 	else gtk_main_quit();
+@@ -120,13 +164,13 @@
+ static void hibernate_clicked(GtkButton * button, HandlerContext * handler_context)
+ {
+ 	GError *err = NULL;
+-	gtk_label_set_text(GTK_LABEL(handler_context->error_label), NULL);
++	show_error(handler_context, NULL);
+ 
+ 	system_hibernate (handler_context, err);
+ 
+ 	if (err)
+ 	{
+-		gtk_label_set_text(GTK_LABEL(handler_context->error_label), err->message);
++		show_error(handler_context, err->message);
+ 		g_error_free (err);
+ 	}
+ 	else gtk_main_quit();
+@@ -135,7 +179,7 @@
+ /* Handler for "clicked" signal on Switch User button. */
+ static void switch_user_clicked(GtkButton * button, HandlerContext * handler_context)
+ {
+-	gtk_label_set_text(GTK_LABEL(handler_context->error_label), NULL);
++	show_error(handler_context, NULL);
+ 	system_user_switch (handler_context);
+ 	gtk_main_quit();
+ }
+@@ -315,7 +359,11 @@
+ 	gtk_widget_set_name(center_area, "obsession-panel");
+ 	GtkCssProvider * css = gtk_css_provider_new();
+ 	gtk_css_provider_load_from_data(css,
+-		"#obsession-panel { background-color: @theme_bg_color; }", -1, NULL);
++		"#obsession-panel { background-color: @theme_bg_color; }\n"
++		"#obsession-panel label { font-size: " FB_FONT_SIZE "; color: " FB_TEXT_COLOR "; }\n"
++		"#obsession-panel button:hover label, #obsession-panel button:focus label"
++		" { color: " FB_HOVER_COLOR "; }\n"
++		"#obsession-panel #obsession-error { color: @error_color; }\n", -1, NULL);
+ 	gtk_style_context_add_provider_for_screen(gtk_widget_get_screen(window),
+ 		GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+ 	g_object_unref(css);
+@@ -389,9 +437,7 @@
+ 	if (handler_context.poweroff)
+ 	{
+ 		GtkWidget * shutdown_button = gtk_button_new_with_mnemonic(_("Sh_utdown"));
+-		GtkWidget * image = gtk_image_new_from_icon_name("system-shutdown", GTK_ICON_SIZE_BUTTON);
+-		gtk_button_set_image(GTK_BUTTON(shutdown_button), image);
+-		gtk_button_set_alignment(GTK_BUTTON(shutdown_button), 0.0, 0.5);
++		set_button_image(shutdown_button, button_image("system-shutdown", NULL));
+ 		g_signal_connect(G_OBJECT(shutdown_button), "clicked", G_CALLBACK(shutdown_clicked), &handler_context);
+ 		gtk_box_pack_start(GTK_BOX(controls), shutdown_button, FALSE, FALSE, 4);
+ 	}
+@@ -400,9 +446,7 @@
+ 	if (handler_context.reboot)
+ 	{
+ 		GtkWidget * reboot_button = gtk_button_new_with_mnemonic(_("_Reboot"));
+-		GtkWidget * image = gtk_image_new_from_icon_name("system-restart", GTK_ICON_SIZE_BUTTON);
+-		gtk_button_set_image(GTK_BUTTON(reboot_button), image);
+-		gtk_button_set_alignment(GTK_BUTTON(reboot_button), 0.0, 0.5);
++		set_button_image(reboot_button, button_image("system-reboot", "system-restart"));
+ 		g_signal_connect(G_OBJECT(reboot_button), "clicked", G_CALLBACK(reboot_clicked), &handler_context);
+ 		gtk_box_pack_start(GTK_BOX(controls), reboot_button, FALSE, FALSE, 4);
+ 	}
+@@ -411,9 +455,7 @@
+ 	if (handler_context.suspend)
+ 	{
+ 		GtkWidget * suspend_button = gtk_button_new_with_mnemonic(_("_Suspend"));
+-		GtkWidget * image = gtk_image_new_from_icon_name("system-suspend", GTK_ICON_SIZE_BUTTON);
+-		gtk_button_set_image(GTK_BUTTON(suspend_button), image);
+-		gtk_button_set_alignment(GTK_BUTTON(suspend_button), 0.0, 0.5);
++		set_button_image(suspend_button, button_image("system-suspend", NULL));
+ 		g_signal_connect(G_OBJECT(suspend_button), "clicked", G_CALLBACK(suspend_clicked), &handler_context);
+ 		gtk_box_pack_start(GTK_BOX(controls), suspend_button, FALSE, FALSE, 4);
+ 	}
+@@ -422,9 +464,7 @@
+ 	if (handler_context.hibernate)
+ 	{
+ 		GtkWidget * hibernate_button = gtk_button_new_with_mnemonic(_("_Hibernate"));
+-		GtkWidget * image = gtk_image_new_from_icon_name("system-hibernate", GTK_ICON_SIZE_BUTTON);
+-		gtk_button_set_image(GTK_BUTTON(hibernate_button), image);
+-		gtk_button_set_alignment(GTK_BUTTON(hibernate_button), 0.0, 0.5);
++		set_button_image(hibernate_button, button_image("system-suspend-hibernate", "system-hibernate"));
+ 		g_signal_connect(G_OBJECT(hibernate_button), "clicked", G_CALLBACK(hibernate_clicked), &handler_context);
+ 		gtk_box_pack_start(GTK_BOX(controls), hibernate_button, FALSE, FALSE, 4);
+ 	}
+@@ -433,30 +473,29 @@
+ 	if (handler_context.switch_user)
+ 	{
+ 		GtkWidget * switch_user_button = gtk_button_new_with_mnemonic(_("S_witch User"));
+-		GtkWidget * image = gtk_image_new_from_icon_name("system-switch-user", GTK_ICON_SIZE_BUTTON);
+-		gtk_button_set_image(GTK_BUTTON(switch_user_button), image);
+-		gtk_button_set_alignment(GTK_BUTTON(switch_user_button), 0.0, 0.5);
++		set_button_image(switch_user_button, button_image("system-switch-user", NULL));
+ 		g_signal_connect(G_OBJECT(switch_user_button), "clicked", G_CALLBACK(switch_user_clicked), &handler_context);
+ 		gtk_box_pack_start(GTK_BOX(controls), switch_user_button, FALSE, FALSE, 4);
+ 	}
+ 
+ 	/* Create the Logout button. */
+ 	GtkWidget * logout_button = gtk_button_new_with_mnemonic(_("_Logout"));
+-	GtkWidget * image = gtk_image_new_from_icon_name("system-log-out", GTK_ICON_SIZE_BUTTON);
+-	gtk_button_set_image(GTK_BUTTON(logout_button), image);
+-	gtk_button_set_alignment(GTK_BUTTON(logout_button), 0.0, 0.5);
++	set_button_image(logout_button, button_image("system-log-out", NULL));
+ 	g_signal_connect(G_OBJECT(logout_button), "clicked", G_CALLBACK(logout_clicked), &handler_context);
+ 	gtk_box_pack_start(GTK_BOX(controls), logout_button, FALSE, FALSE, 4);
+ 
+ 	/* Create the Cancel button. */
+-	GtkWidget * cancel_button = gtk_button_new_from_stock(GTK_STOCK_CANCEL);
+-	gtk_button_set_alignment(GTK_BUTTON(cancel_button), 0.0, 0.5);
++	GtkWidget * cancel_button = gtk_button_new_with_mnemonic(g_dgettext("gtk30", "_Cancel"));
++	set_button_image(cancel_button, button_image("dialog-cancel", "process-stop"));
+ 	g_signal_connect(G_OBJECT(cancel_button), "clicked", G_CALLBACK(cancel_clicked), NULL);
+ 	gtk_box_pack_start(GTK_BOX(controls), cancel_button, FALSE, FALSE, 4);
+ 
+ 	/* Create the error text. */
+ 	handler_context.error_label = gtk_label_new("");
++	gtk_widget_set_name(handler_context.error_label, "obsession-error");
+ 	gtk_label_set_justify(GTK_LABEL(handler_context.error_label), GTK_JUSTIFY_CENTER);
++	gtk_label_set_line_wrap(GTK_LABEL(handler_context.error_label), TRUE);
++	gtk_widget_set_no_show_all(handler_context.error_label, TRUE);	/* hidden until an error */
+ 	gtk_box_pack_start(GTK_BOX(controls), handler_context.error_label, FALSE, FALSE, 4);
+ 
+ 	/* Show everything. */

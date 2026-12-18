@@ -157,7 +157,11 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   (`extra/obsession`, zakrpa 0004: signal `draw`, ploča u boji teme, Esc zatvara), prevodi je pri
   instalaciji u `/usr/local/bin` (alati za prevođenje se posle uklanjaju). Pre Suspend/Hibernate
   ekran se zaključava (`~/.config/obsession.conf`: `xscreensaver-command -lock`; podrazumevani
-  `xlock` nije instaliran).
+  `xlock` nije instaliran). Zakrpa 0005: slova 12 pt u žutoj boji conky-ja (#f4ea07; dugme pod
+  mišem i dugme sa fokusom belo), sve ikonice iz teme ikonica (Oxygen) iste veličine, 28 px, red
+  za grešku se pojavljuje samo kad greška postoji. Zakrpa 0006: prikazuju se samo radnje koje logind
+  dozvoljava (originalna provera je bila tačna za svaki odgovor, pa se npr. Hibernate prikazivao i
+  bez dovoljno velikog swap-a).
 * **OnlyOffice** kao drugi kancelarijski paket (zvanični repo, `Signed-By` + pin); WPS Office i
   Double Commander izbačeni.
 * **VirtualBox Guest Additions** iste verzije kao VirtualBox na domaćinu: verzija se čita iz DMI-ja

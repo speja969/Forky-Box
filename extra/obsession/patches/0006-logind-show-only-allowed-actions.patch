@@ -1,0 +1,23 @@
+--- a/dbus-interface.c
++++ b/dbus-interface.c
+@@ -185,14 +185,14 @@
+     if (!result)
+         return default_result;
+ 
++    /* logind answers "yes", "challenge" (allowed after authentication), "no" or "na"
++     * (not available, e.g. hibernation without enough swap). The old test
++     * g_strcmp0 (str, "yes") || g_strcmp0 (str, "challenge") was true for every answer. */
+     if (g_variant_is_of_type (result, G_VARIANT_TYPE ("(s)")))
+     {
+-			g_variant_get (result, "(s)", &str);
+-			if (g_strcmp0 (str, "yes") || g_strcmp0 (str, "challenge"))
+-				function_result = TRUE;
+-			else
+-				function_result = default_result;
+-		}
++        g_variant_get (result, "(&s)", &str);
++        function_result = (g_strcmp0 (str, "yes") == 0 || g_strcmp0 (str, "challenge") == 0);
++    }
+ 
+     g_variant_unref (result);
+     return function_result;
