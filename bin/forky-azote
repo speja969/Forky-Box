@@ -6,8 +6,8 @@
 #
 # Azote nema opciju za početnu fasciklu: pamti je u settings.pkl. Dok korisnik
 # sam ne izabere fasciklu, Azote prikazuje svoje tri probne slike. Ovde se
-# tada upisuje /usr/share/backgrounds/forky-box (pixabay + debian, iz
-# Bullseye_Box-a). Kad korisnik izabere drugu fasciklu, ona se ne dira.
+# tada upisuje /usr/share/backgrounds/forky-box (pixabay + debian).
+# Kad korisnik izabere drugu fasciklu, ona se ne dira.
 
 set -u
 

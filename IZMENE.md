@@ -1,10 +1,12 @@
-# Izmene u odnosu na Bullseye_Box
+# Tehničke odluke i izmene
 
-Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je u [README.md](README.md).
+Zašto je nešto urađeno baš tako, uz kratko objašnjenje. Kolona „Staro rešenje“ opisuje kako se to
+radilo u starijim skriptama, a „Forky-Box“ kako se radi sada. Uputstvo za instalaciju je u
+[README.md](README.md).
 
 ## Bezbednost
 
-| Bullseye_Box | Problem | Forky-Box |
+| Staro rešenje | Problem | Forky-Box |
 |---|---|---|
 | `find ~ -type f \| xargs chmod 777` na kraju skripte | Svaki fajl u home-u postaje izvršiv i svako može da ga menja. SSH zbog toga odbija ključeve. | Fajlovi se instaliraju sa `install -m 644/755` i ispravnim vlasnikom. `777` se ne koristi nigde. |
 | `chmod 777` na `/usr/bin/debinfo`, `/usr/share/backgrounds`, `/usr/share/icons/...` | Svaki korisnik (i svaki program) može da podmetne izmenjen sistemski fajl. | Sistemski fajlovi imaju vlasnika root i dozvole 755/644. Skripte idu u `/usr/local/bin`. |
@@ -23,9 +25,9 @@ Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je
 | Meni „Applications“ i „OBmenu“ | Pozivaju `obamenu` i `obmenu` (ne postoje od Debiana 10). | `forky-appmenu`: aplikacije sa ikonicama, po kategorijama, uključujući Flatpak. |
 | `rc.xml` | Zalutalo `5` u `<mousebind …>5`, uključen nepostojeći `debian-menu.xml`. | Očišćeno, XML proveren. |
 | `xdg-mime …` i `chmod … ~/.config` pod `sudo` | Pod `sudo` `~` i xdg-mime rade sa **root-ovim** home-om. Podešavanje nikad nije stiglo do korisnika. | Sve korisničko se radi kao korisnik (`sudo -u`). Korisnik se uzima iz `SUDO_USER`, ne iz `logname`. |
-| Putanja `/home/$(logname)/Bullseye_Box` | Radi samo ako je repo kloniran tačno tu i tim imenom. | Skripta pronalazi sopstvenu fasciklu. |
+| Fiksna putanja do klonirane fascikle (`/home/$(logname)/…`) | Radi samo ako je repo kloniran tačno tu i tim imenom. | Skripta pronalazi sopstvenu fasciklu. |
 | `settings_geany` | `darcula.conf` se snima kao `monokai.conf`, `dark.conf` kao `darcula.conf`… | Preuzima se ceo geany-themes repozitorijum, sa ispravnim imenima. |
-| `install_compton.sh`, `install_debinfo.sh`, `install_ncmpcpp.sh` | Putanje `~/Baster_Pejax/…` i `~/Bullseye_Box/dotfiles/…` ne postoje. | Uklonjeno (sve radi glavna skripta). |
+| `install_compton.sh`, `install_debinfo.sh`, `install_ncmpcpp.sh` | Putanje `~/Baster_Pejax/…` i `~/…/dotfiles/…` ne postoje. | Uklonjeno (sve radi glavna skripta). |
 | `install_JetBrains_Mono.sh` | Fiksna putanja `/home/peja/…` i stara verzija fonta. | Paket `fonts-jetbrains-mono`. |
 | `logout_dmenu.sh` | Greška u kucanju `sudon`, `kill $(pgrep X)`, pm-utils. | `forky-logout` |
 | `install_vim` | `cat a b \| tee b` briše `/etc/vim/vimrc.local` pre čitanja. | Ispravljeno; postojeće linije se čuvaju. |
@@ -41,7 +43,7 @@ Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je
 
 ## Zamene paketa (ne postoje u Forky-ju ili su zastareli)
 
-| Bullseye | Forky-Box | Razlog |
+| Staro rešenje | Forky-Box | Razlog |
 |---|---|---|
 | compton, compton-conf | **picom** | compton više ne postoji (zamenjen picom-om). Stari config je imao uklonjene opcije. |
 | pulseaudio | **PipeWire** (pipewire-audio, wireplumber) | Podrazumevani zvučni server u Debianu |
@@ -61,7 +63,7 @@ Ovde su sve ispravke i zamene uz kratko objašnjenje. Uputstvo za instalaciju je
 | doublecmd-common | — (izbačen) | izbačen iz Forky-ja (GTK2) i iz Forky-Box-a; za dva panela PCManFM-Qt ima podeljen prikaz (F6) |
 | conky | **conky-all** | `conky` je sada samo izvorni paket; conky-all zbog polutransparentne pozadine (cairo) |
 | obmenu-generator, obamenu | **forky-appmenu** | nije u Debianu |
-| dt-dark-theme (git) | **dt-dark-theme** (Openbox deo, u repou) | DT repo je arhiviran, zato je Openbox deo teme kopiran u repo i podrazumevan je (kao u Bullseye_Box-u). Crvena **Forky-Dark** ostaje u ObConf-u. |
+| dt-dark-theme (git) | **dt-dark-theme** (Openbox deo, u repou) | DT repo je arhiviran, zato je Openbox deo teme kopiran u repo i podrazumevan je. Crvena **Forky-Dark** ostaje u ObConf-u. |
 
 ## Lakši sistem (po uzoru na Lilidog)
 
@@ -111,7 +113,7 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
 * **Azote se nije otvarao**: na X11 traži `python3-xlib` (za spisak monitora) i bez njega odmah
   izlazi, a Debianov paket (Trixie 1.14.1, Forky 1.16.0) ga ne navodi ni u zavisnostima ni u
   preporukama. Dodat je u `packages.list`.
-* **Azote otvara kolekciju pozadina** iz Bullseye_Box-a (`/usr/share/backgrounds/forky-box`,
+* **Azote otvara kolekciju pozadina** (`/usr/share/backgrounds/forky-box`,
   45 pixabay + 5 debian slika), umesto svoje tri probne slike. Azote nema opciju za početnu
   fasciklu, pa je `forky-azote` upisuje u njegova podešavanja dok korisnik ne izabere svoju.
 * **Conky**: slova za 1 veća (Sans 11) i **polutransparentna crna pozadina** sa zaobljenim
@@ -121,8 +123,7 @@ desktop troši približno isto. Jedini stvarni višak je bio mpd koji stalno rad
   Zato je `conky-all` umesto `conky-std` (oko 4 MB više RAM-a).
   Slova imaju tanku crnu senku, da na svetlim pozadinama ne izgledaju isprano.
 * **Raspored tastature u panelu** (`forky-kbd`, tint2 executor): EN / LAT / ĆIR, klik menja
-  raspored. U Bullseye_Box-u je indikator (fbxkb sa `rs.png`) bio zakomentarisan, a fbxkb više ne
-  postoji. Naslednik gxkb prikazuje zastave (latinica i ćirilica imaju istu) i troši ~80 MB;
+  raspored. Stari indikator fbxkb više ne postoji. Naslednik gxkb prikazuje zastave (latinica i ćirilica imaju istu) i troši ~80 MB;
   forky-kbd ~11 MB, samo python3 + libX11, a oznaku menja čim X javi promenu (bez proveravanja u krug).
 * **Uputstvo za ncmpcpp na srpskom** (`forky-ncmpcpp-help`, `~/.config/ncmpcpp/uputstvo.txt`):
   u Openbox meniju je ncmpcpp sada podmeni (ncmpcpp / Uputstvo), a u ncmpcpp-u F2 prikazuje

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Dodatne teme u ~/.themes:
-#   - DT Dark Theme (Derek Taylor) — Openbox/GTK, korišćena u Bullseye_Box-u
+#   - DT Dark Theme (Derek Taylor) — Openbox/GTK
 #     (repozitorijum je arhiviran, ali i dalje može da se preuzme)
 #   - addy-dclxvi: openbox-theme-collections i gtk-theme-collections
 #

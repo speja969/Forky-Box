@@ -174,12 +174,12 @@ Snimci ekrana se čuvaju u `~/Slike/Screenshots` (ili `~/Pictures/Screenshots`).
 
 | Namena | Program | Napomena |
 |---|---|---|
-| Prozori | Openbox, ObConf | tema **dt-dark-theme** (DT, zelena; kao u Bullseye_Box-u), u ObConf-u i **Forky-Dark** (crvena) |
+| Prozori | Openbox, ObConf | tema **dt-dark-theme** (DT, zelena), u ObConf-u i **Forky-Dark** (crvena) |
 | Panel | tint2 | kalendar na klik na sat (gsimplecal); ako tint2 padne, `forky-panel` ga vrati za sekundu (Settings → Restart panel ga pokreće ponovo ručno) |
 | Kompozitor | **picom** | zamena za compton, sam bira glx ili xrender |
 | Prijava | LightDM + GTK greeter | Arc-Dark, Oxygen ikonice, pozadina |
 | Teme | Arc-Dark; ikonice **Oxygen** (KDE), Papirus-Dark, Numix | Qt programi prate GTK temu; tema ikonica se menja u lxappearance |
-| Pozadina | **Azote** + feh | zamena za nitrogen; Settings → Wallpaper (Azote) otvara kolekciju iz Bullseye_Box-a (`/usr/share/backgrounds/forky-box`: pixabay + debian). Posle promene rezolucije pozadina se sama prilagodi (forky-wallpaper), ručno: Settings → Restart wallpaper |
+| Pozadina | **Azote** + feh | zamena za nitrogen; Settings → Wallpaper (Azote) otvara kolekciju pozadina (`/usr/share/backgrounds/forky-box`: pixabay + debian). Posle promene rezolucije pozadina se sama prilagodi (forky-wallpaper), ručno: Settings → Restart wallpaper |
 | Terminal | **Terminator** (podrazumevani), urxvt | Dracula boje, JetBrains Mono; meni na desni klik sa većim zelenim slovima i senkom |
 | Fajlovi | PCManFM-Qt, ranger | detaljna lista, slova 11 pt, žuti nazivi, meni na desni klik zelen sa zelenim okvirom (`~/.config/pcmanfm-qt/forky-box.qss`); desni klik: **Otvori kao administrator**, **Uredi kao administrator**, **Dodaj u ncmpcpp**, **Pusti u ncmpcpp-u** |
 | Editori | Geany (+ šeme boja), Mousepad, micro | |
@@ -354,6 +354,7 @@ wallpapers/           pozadine -> /usr/share/backgrounds/forky-box
 scripts/              dodatne instalacije
 extra/                obsession (prozor za izlaz, ispravljen za GTK3), VirtualBox dodaci
 docs/                 saveti i slika ekrana
+IZMENE.md             tehničke odluke: zašto je nešto urađeno baš tako
 ```
 
 ## Zasluge

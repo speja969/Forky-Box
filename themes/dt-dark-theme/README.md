@@ -2,7 +2,7 @@
 
 Podrazumevana Openbox tema Forky-Box-a: Openbox deo teme **DT Dark Theme**
 (Derek Taylor, DistroTube — https://gitlab.com/dwt1/dt-dark-theme, arhiviran repozitorijum,
-MIT licenca, vidi `LICENSE`). Ista tema koju je koristio Bullseye_Box.
+MIT licenca, vidi `LICENSE`).
 
 `openbox-3/themerc` je Derek preuzeo iz teme **Mabox superdesk** (Daniel Napora, Mabox Linux,
 GPL-3.0+), što piše i u zaglavlju fajla. Fajlovi su preneti bez izmena.

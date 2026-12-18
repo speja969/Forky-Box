@@ -1,7 +1,5 @@
 # Saveti posle instalacije
 
-Ovo je ažurirana verzija beleški iz `after_install`, `kvantum` i `install_nvidia_driver` iz Bullseye_Box-a.
-
 ## Forky je „testing“
 
 * Nadogradnja: `sudo apt update && sudo apt full-upgrade` (na testing-u uvek `full-upgrade`).

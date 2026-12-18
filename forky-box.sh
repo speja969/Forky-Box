@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  Forky-Box — Debian Forky (testing) + Openbox
-#  Naslednik projekta Bullseye_Box.
+#  Laka Openbox distribucija zasnovana na Debianu.
 #
 #  Pokretanje (kao običan korisnik, iz klonirane fascikle):
 #      sudo ./forky-box.sh
