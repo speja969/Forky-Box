@@ -1,9 +1,12 @@
 ## **Forky-Box**
 ### *Debian Forky (testing) sa Openbox WM*
 
-Naslednik projekta [Bullseye_Box](https://github.com/speja969/Bullseye_Box): isti lagani Openbox
-desktop, isti programi (ili najbliže zamene tamo gde stari više ne postoje), prilagođen Debianu 14
-„Forky“ i očišćen od grešaka iz starog repozitorijuma. Spisak svih izmena je u [IZMENE.md](IZMENE.md).
+**Forky-Box** je laka Openbox distribucija zasnovana na Debianu. Cilj joj je efikasnost: brz
+sistem sa što manjom potrošnjom memorije, bez žrtvovanja vizuelnog identiteta. Svaki deo desktopa
+ima svoj karakter, a zajedno čine skladnu celinu.
+
+Forky-Box je inspirisan sjajnim [Lilidog Linux-om](https://lilidog.org/) i projektom
+[debian-openbox](https://github.com/leomarcov/debian-openbox) Leonarda Marka.
 
 ![Forky-Box](docs/screenshot.jpg)
 
