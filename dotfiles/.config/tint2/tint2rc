@@ -250,7 +250,8 @@ clock_dwheel_command =
 # Battery
 battery_tooltip = 1
 battery_low_status = 10
-battery_low_cmd = notify-send -u critical 'Baterija' 'Baterija je skoro prazna!'
+# Samo ako baterija postoji: bez nje i bez AC adaptera tint2 javlja 0 % i pražnjenje.
+battery_low_cmd = ls /sys/class/power_supply | grep -q '^BAT' && notify-send -u critical 'Baterija' 'Baterija je skoro prazna!'
 battery_full_cmd = 
 battery_font_color = #ffffff 100
 bat1_format = 
