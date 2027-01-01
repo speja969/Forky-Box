@@ -4,6 +4,31 @@
 
 get() { "$@" 2>/dev/null; }
 
+# Program u kome je otvoren terminal: prvi predak koji nije shell, sudo ili su.
+# (TERM kaže samo tip terminala; Terminator, na primer, javlja xterm-256color.)
+terminal_name() {
+    local pid=$PPID name=""
+    while [[ ${pid:-0} -gt 1 ]]; do
+        name="$(get cat "/proc/$pid/comm")"
+        case "$name" in
+            bash|dash|sh|zsh|fish|sudo|su) ;;
+            x-terminal-emul*) name="$(readlink -f /usr/bin/x-terminal-emulator)"; name="${name##*/}"; break ;;
+            login) name="$(get tty)"; break ;;
+            sshd*) name="ssh"; break ;;
+            *) break ;;
+        esac
+        name=""
+        pid="$(get awk '/^PPid:/ {print $2}' "/proc/$pid/status")"
+    done
+    case "$name" in
+        '')             echo "${TERM:-—}" ;;
+        *rxvt*)         echo "URxvt" ;;
+        *xterm)         echo "XTerm" ;;
+        /*|ssh)         echo "$name" ;;
+        *)              echo "${name^}" ;;
+    esac
+}
+
 user_host="${USER:-$(id -un)}@$(hostname 2>/dev/null)"
 os="$(. /etc/os-release 2>/dev/null && printf '%s' "${PRETTY_NAME:-Debian}")"
 debver="$(get cat /etc/debian_version)"
@@ -69,7 +94,7 @@ info=(
 "${C}WM:${N}         ${wm:-—}"
 "${C}GTK tema:${N}   ${gtk_theme:-—}"
 "${C}Ikonice:${N}    ${icon_theme:-—}"
-"${C}Terminal:${N}   ${TERM:-—}"
+"${C}Terminal:${N}   $(terminal_name)"
 "${C}CPU:${N}        ${cpu:-—}"
 "${C}GPU:${N}        ${gpu:-—}"
 "${C}RAM:${N}        ${ram:-—}"
