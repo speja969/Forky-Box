@@ -3,7 +3,7 @@
  * Terminator sam učitava ~/.local/share/themes/<GTK tema>/gtk-3.0/apps/terminator.css,
  * pa ovo važi samo za Terminator; ostali programi i tema Arc-Dark ostaju isti.
  * Ako promeniš GTK temu, premesti ovaj fajl u fasciklu sa imenom nove teme.
- * Izmena se vidi kad zatvoriš SVE prozore Terminatora i otvoriš novi.
+ * Izmena se vidi odmah posle komande: terminator --reload
  */
 /* Zelena kao prompt u terminalu (Dracula zelena, boja 2 u paleti Terminatora). */
 @define-color forky_green #50fa7b;
